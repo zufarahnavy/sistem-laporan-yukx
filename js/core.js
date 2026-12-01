@@ -219,6 +219,10 @@
     }
   }
 
+  /** Sidik ringkas isi data (untuk melewati gambar ulang bila tidak ada yang berubah). */
+  function tandaData(o) { try { var t = JSON.stringify(o) || '', h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; } catch (e) { return String(Math.random()); } }
+  function adaUbah(r) { return !!r && (Object.keys(r.changes || {}).some(function (t) { return (r.changes[t] || []).length; }) || Object.keys(r.removed || {}).some(function (t) { return (r.removed[t] || []).length; })); }
+
   // ---------------------------------------------------------------- sinkron spreadsheet klien (delta)
   var Sinkron = {
     status: 'idle', terakhir: 0, timer: null, sibuk: false,
@@ -238,7 +242,17 @@
         var r = await api('ping', {}, { senyap: true, tries: 1, timeout: 12000 });
         if (!r.success) { this.set('gagal'); return; }
         if (r.data.src && r.data.src !== Store.src) await this.tarik();
-        if (r.data.ver && r.data.ver !== Store.ver && !Store.busy) { var b = await api('boot', {}, { senyap: true }); if (b.success && !Store.busy) { Store.setBoot(b.data); Tema.terapkan(Store.S); App.segarkan(); } }
+        if (r.data.ver && r.data.ver !== Store.ver && !Store.busy) {
+          var b = await api('boot', {}, { senyap: true });
+          if (b.success && !Store.busy) {
+            // v2.2.1: bandingkan isi data — versi bisa naik tanpa perubahan yang terlihat (mis. antrean latar belakang)
+            var dLama = tandaData(Store.D), sLama = tandaData(Store.S);
+            Store.setBoot(b.data);
+            var sBeda = tandaData(Store.S) !== sLama;
+            if (sBeda) Tema.terapkan(Store.S);
+            if (sBeda || tandaData(Store.D) !== dLama) App.segarkan({ latar: true });
+          }
+        }
         if (r.data.tugas) Pekerja.jalan();
         this.set(Store.info.sumberOk === false ? 'peringatan' : 'ok');
       } catch (e) { this.set('gagal'); } finally { this.sibuk = false; }
@@ -249,7 +263,7 @@
       var r = await api('sumber.tarik', { known: known }, { senyap: true, tries: 2 });
       if (!r.success) { this.set('gagal'); return; }
       var n = Store.terapkanSumber(r.data);
-      if (n) { App.segarkan(); UI.kilat(n + ' baris diperbarui dari Google Sheets'); }
+      if (n) { App.segarkan({ latar: true }); UI.kilat(n + ' baris diperbarui dari Google Sheets'); }
     },
     set: function (s) { this.status = s; if (s === 'ok' || s === 'peringatan') this.terakhir = Date.now(); if (window.App && App.indikatorSinkron) App.indikatorSinkron(); }
   };
@@ -263,13 +277,13 @@
       try {
         for (var putaran = 0; putaran < 8; putaran++) {
           var r = await api('tugas.proses', {}, { senyap: true });
-          if (r && r.success) { Store.terapkan(r); App.segarkan(); }
+          if (r && r.success) { Store.terapkan(r); if (adaUbah(r)) App.segarkan({ latar: true }); }
           var sisa = r && r.data ? r.data.sisa : 0;
           if (!sisa && !this.lagi) break; this.lagi = false;
           if (r && !r.success) break;
         }
         var n = await api('notif.proses', {}, { senyap: true });
-        if (n && n.success) { Store.terapkan(n); App.segarkan(); }
+        if (n && n.success) { Store.terapkan(n); if (adaUbah(n)) App.segarkan({ latar: true }); }
       } finally { this.aktif = false; }
     }
   };

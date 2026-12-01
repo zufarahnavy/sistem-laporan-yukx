@@ -198,7 +198,7 @@
       el.innerHTML = Hal.kepala({ judul: 'Data Pemesanan', sub: 'Isi spreadsheet <b>' + esc(info.sumberNama || 'Database Pemesanan') + '</b> — satu tab sheet untuk tiap kategori trip, satu baris untuk tiap pemesan.',
         aksi: '<button class="btn btn--ghost" data-act="tarik">' + ic('refresh-cw', 18) + '<span>Tarik dari sheet</span></button>' + (adm ? '<button class="btn btn--primary" data-act="baru">' + ic('plus', 18) + '<span>Tambah pesanan</span></button>' : '') }) +
         '<div id="ps-peringatan"></div>' +
-        '<div class="tab-sheet" id="ps-tabs" role="tablist" aria-label="Kategori (tab sheet)"></div>' +
+        UI.bungkusGeser('<div class="tab-sheet" id="ps-tabs" role="tablist" aria-label="Kategori (tab sheet)"></div>') +
         '<div class="card card--pad0 lembar-card"><div class="lembar-alat"><div class="input-ic grow" style="max-width:420px">' + ic('search', 18) + '<input class="input" id="ps-q" type="search" placeholder="Cari nama, HP, trip, asal…" value="' + esc(st.q) + '" aria-label="Cari pesanan"></div>' +
         '<select class="select" id="ps-status" style="width:auto" aria-label="Status trip"><option value="">Semua status</option>' + ['Akan Datang', 'Berjalan', 'Selesai', 'Tanpa Tanggal'].map(function (s) { return '<option' + (st.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
         '<select class="select" id="ps-urut" style="width:auto" aria-label="Urutkan"><option value="">Urutan bawaan</option><option value="sheet"' + (st.urut === 'sheet' ? ' selected' : '') + '>Urutan baris sheet</option><option value="tanggal"' + (st.urut === 'tanggal' ? ' selected' : '') + '>Tanggal trip terdekat</option><option value="pesan"' + (st.urut === 'pesan' ? ' selected' : '') + '>Terbaru dipesan</option></select>' +
@@ -233,7 +233,8 @@
       var hit = {}; Store.D.Pesanan.forEach(function (p) { hit[p.Tab] = (hit[p.Tab] || 0) + 1; });
       box.innerHTML = '<button role="tab" data-act="tab" data-t="" class="' + (!st.tab ? 'on' : '') + '" aria-selected="' + !st.tab + '">' + ic('layers', 16) + 'Semua<span class="n">' + Store.D.Pesanan.length + '</span></button>' +
         tabs().map(function (t) { var inf = HT.infoTab(Store.S, t.Nama); return '<button role="tab" data-act="tab" data-t="' + esc(t.Nama) + '" class="' + (st.tab === t.Nama ? 'on' : '') + '" aria-selected="' + (st.tab === t.Nama) + '"><i class="tab-sheet__w ' + (inf.bagian === 'SB' ? 'sb' : 'yb') + '"></i>' + esc(t.Nama) + '<span class="n">' + (hit[t.Nama] || 0) + '</span></button>'; }).join('');
-      var on = box.querySelector('.on'); if (on && on.scrollIntoView && box.scrollWidth > box.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      var on = box.querySelector('.on'); if (on && box.scrollWidth > box.clientWidth && (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth)) box.scrollLeft = Math.max(0, on.offsetLeft - 40);
+      UI.segarGeser(box.parentElement);
       var w = el.querySelector('#ps-peringatan'), i = Store.info;
       w.innerHTML = i.sumberOk === false && !C.DEMO ? '<div class="note danger" style="margin-bottom:16px">' + ic('circle-alert') + '<span><b>Database Pemesanan belum bisa dibaca.</b> ' + esc(i.sumberPesan || '') + (Store.isAdmin() ? ' <a href="#/pengaturan/sumber">Buka Pengaturan → Sumber Data</a>' : ' Hubungi Admin.') + (Store.D.Pesanan.length ? ' Data terakhir yang berhasil dibaca tetap ditampilkan.' : '') + '</span></div>' : '';
     },

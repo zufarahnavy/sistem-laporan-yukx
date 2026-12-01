@@ -442,12 +442,12 @@
   async function laporanRekap(data, label, judulPeriode) {
     if (!(await siapPdf())) return; var dk = HT.dokSetelan(Store.S, 'rekap');
     var p = new Pdf({ judul: dk.judul || 'Rekapitulasi Trip', sub: 'Rekapitulasi ' + judulPeriode, dok: dk, lanskap: dk.lanskap, logo: dk.tampilKop ? await logoKop(dk) : null });
-    var adaDraft = false;
+    var adaDraft = false, adaMan = false, adaRugi = false;
     (data.bagian || []).forEach(function (bg, bi) {
       var b = bg.bagian, L = label[b].L, kol = bg.kolom && bg.kolom.length ? bg.kolom : label[b].kolom, semua = [];
       bg.grup.forEach(function (g) { semua = semua.concat(g.rk || []); });
       if (!semua.length) return;
-      p.cukup(130); p.bagian(L.JUDUL, semua.length + ' baris · ' + bg.grup.filter(function (g) { return (g.rk || []).length; }).map(function (g) { return g.tab; }).join(', '));
+      p.cukup(130); p.bagian(L.JUDUL, dk.meta === 'TIDAK' ? '' : semua.length + ' baris · ' + bg.grup.filter(function (g) { return (g.rk || []).length; }).map(function (g) { return g.tab; }).join(', '));
       var head = [[{ content: L.NO, rowSpan: 2 }, { content: L.KODE, rowSpan: 2 }, { content: L.QTY, rowSpan: 2 }, { content: L.PIC, rowSpan: 2 }, { content: L.PRICE, rowSpan: 2 }, { content: L.PENJUALAN, rowSpan: 2 }].concat(L.HPP ? [{ content: L.HPP, colSpan: kol.length }] : kol.map(function (k) { return { content: k.l, rowSpan: 2 }; })).concat([{ content: L.PENGELUARAN, rowSpan: 2 }, { content: L.LABA, rowSpan: 2 }, L.MARGIN_A, L.RATAAN_A]),
         (L.HPP ? kol.map(function (k) { return k.l; }) : []).concat([L.MARGIN_B, L.RATAAN_B])].map(function (r) { return r.map(function (c) { return typeof c === 'object' ? Object.assign({}, c, { content: aman(c.content) }) : aman(c); }); });
       var body = [], no = 0, nKol = 10 + kol.length, pertama = true;
@@ -459,7 +459,7 @@
           no++; if (!r.kunci) adaDraft = true;
           var man = []; kol.forEach(function (k, j) { if (r.manual && r.manual[k.k] != null) man.push(6 + j); });
           var a = [String(no), r.kode + (r.kunci ? '' : '  (draft)'), String(r.qty), b === 'SB' ? (r.kapal || r.pic) : r.pic, r.price ? U.ribuan(r.price) : '', U.ribuan(r.penjualan)].concat(kol.map(function (k) { return r.kol[k.k] ? U.ribuan(r.kol[k.k]) : ''; })).concat([U.ribuan(r.pengeluaran), U.ribuan(r.laba), U.ribuan(r.laba), (Math.round(r.margin * 10000) / 100).toFixed(2).replace('.', ',') + '%']);
-          if (r.rugi) a.__alert = true; if (man.length) a.__man = man; body.push(a);
+          if (r.rugi) adaRugi = true; if (r.rugi && dk.warnaRugi !== 'TIDAK') a.__alert = true; if (man.length && dk.warnaManual !== 'TIDAK') { a.__man = man; adaMan = true; } body.push(a);
         });
       });
       var t = HT.totalRekap(semua), tk = {}; semua.forEach(function (r) { kol.forEach(function (k) { tk[k.k] = (tk[k.k] || 0) + (r.kol[k.k] || 0); }); });
@@ -469,7 +469,7 @@
       var jml = w.reduce(function (x, y2) { return x + y2; }, 0), kk = p.L / jml;
       p.tabel(w.map(function (x, i) { return { judul: '', w: x * kk, kanan: i > 3 && i !== 1, tengah: i === 0 || i === 2 }; }), body, null, { head: head, kecil: true, mini: nK > 11 ? 5.8 : 6.4 });
     });
-    if (dk.catatan !== 'TIDAK') p.teks('Catatan', (adaDraft ? 'Baris "(draft)" belum difinalisasi. ' : '') + 'Sel berwarna = HPP diisi manual. Laporan keuangan hanya memakai rekap yang sudah final. TWS tidak termasuk rekap.');
+    if (dk.catatan !== 'TIDAK') p.teks('Catatan', (adaDraft ? 'Baris "(draft)" belum difinalisasi. ' : '') + (adaMan ? 'Sel berwarna kuning = HPP diisi manual. ' : '') + (dk.warnaRugi !== 'TIDAK' && adaRugi ? 'Baris merah = laba kotor minus. ' : '') + 'Laporan keuangan hanya memakai rekap yang sudah final. TWS tidak termasuk rekap.');
     p.selesai('Rekapitulasi ' + judulPeriode);
   }
   // ---------------------------------------------------------------- Laporan Penjualan & Laba Rugi (Kanvas → pratinjau = PDF)
@@ -537,7 +537,7 @@
   }
   async function laporanReport(r) {
     if (!(await siapPdf())) return; var dk = HT.dokSetelan(Store.S, 'report'), p = new Pdf({ judul: dk.judul || 'Report & Analitik', sub: r.label, dok: dk, logo: dk.tampilKop ? await logoKop(dk) : null });
-    p.kpi([{ label: 'Pax bulan ini', nilai: String(r.pax.total) }, { label: 'Pemesanan masuk', nilai: String(r.frekuensi.total) }, { label: 'Trip berangkat', nilai: String(r.pax.trip) }, { label: 'Penjualan', nilai: U.rpRingkas(r.pax.penjualan) }]);
+    p.kpi([{ label: 'Pax' + (r.jenis && r.jenis !== 'bulan' ? ' periode ini' : ' bulan ini'), nilai: String(r.pax.total) }, { label: 'Pemesanan masuk', nilai: String(r.frekuensi.total) }, { label: 'Trip berangkat', nilai: String(r.pax.trip) }, { label: 'Penjualan', nilai: U.rpRingkas(r.pax.penjualan) }]);
     function tb(judul, rows, k1) { if (!rows.length) return; p.bagian(judul); p.tabel([{ judul: k1 }, { judul: 'Pemesanan', w: 80, tengah: true }, { judul: 'Pax', w: 60, tengah: true }], rows.map(function (x) { return [x.label, String(x.n), String(x.pax)]; })); }
     tb('Top 10 kota asal tamu', r.kota, 'Kota'); tb('Sumber info', r.sumber, 'Sumber'); tb('Durasi paket terlaris', r.durasi, 'Durasi'); tb('Paket Open Trip paling banyak dipesan', r.paket, 'Paket');
     if (r.margin) {
@@ -548,7 +548,7 @@
       p.bagian('Margin per kategori (sheet)');
       p.tabel([{ judul: 'Kategori' }, { judul: 'Unit', w: 50, tengah: true }, { judul: 'Baris', w: 46, tengah: true }, { judul: 'Penjualan', kanan: true }, { judul: 'Laba kotor', kanan: true }, { judul: 'Margin', w: 56, kanan: true }],
         M.perTab.map(function (x) { return [x.tab, x.bagian, String(x.n), U.ribuan(x.penjualan), U.ribuan(x.laba), pc(x.margin)]; }));
-      p.bagian('Margin per bulan ' + M.tahun);
+      p.bagian('Margin per bulan · ' + (M.deretLabel || M.tahun));
       p.tabel([{ judul: 'Bulan' }].concat(M.perTab.map(function (t) { return { judul: t.tab, kanan: true }; })).concat([{ judul: 'YB', kanan: true }, { judul: 'SB', kanan: true }, { judul: 'Total', kanan: true }]),
         M.bulan.map(function (x) { return [U.labelBulan(x.bulan)].concat(M.perTab.map(function (t) { var v = x.tab[t.tab]; return v && v.n ? U.ribuan(v.laba) : '-'; })).concat([x.YB.n ? U.ribuan(x.YB.laba) : '-', x.SB.n ? U.ribuan(x.SB.laba) : '-', x.total.n ? U.ribuan(x.total.laba) : '-']); }), null, { kecil: true });
       p.bagian('Pemesanan per kategori', M.pemesanan + ' pemesanan · ' + M.paxPesan + ' pax');
@@ -558,7 +558,7 @@
       p.bagian('CS / PIC dengan pemesanan terbanyak');
       p.tabel([{ judul: 'CS (PIC)' }, { judul: 'Pemesanan', w: 70, tengah: true }, { judul: 'Pax', w: 50, tengah: true }, { judul: 'Nilai', w: 100, kanan: true }, { judul: 'Kategori' }], M.cs.map(function (x) { return [x.label, String(x.n), String(x.pax), U.ribuan(x.total), x.kategori.join(', ')]; }));
     }
-    p.bagian('Tren 12 bulan'); p.tabel([{ judul: 'Bulan' }, { judul: 'Trip', w: 60, tengah: true }, { judul: 'Pax', w: 60, tengah: true }, { judul: 'Pemesanan masuk', w: 100, tengah: true }, { judul: 'Penjualan', w: 110, kanan: true }], r.tren.map(function (x) { return [U.labelBulan(x.bulan), String(x.trip), String(x.pax), String(x.pesan), U.ribuan(x.penjualan)]; }));
+    p.bagian(!r.jenis || r.jenis === 'bulan' ? 'Tren 12 bulan' : 'Per bulan · ' + r.label); p.tabel([{ judul: 'Bulan' }, { judul: 'Trip', w: 60, tengah: true }, { judul: 'Pax', w: 60, tengah: true }, { judul: 'Pemesanan masuk', w: 100, tengah: true }, { judul: 'Penjualan', w: 110, kanan: true }], r.tren.map(function (x) { return [U.labelBulan(x.bulan), String(x.trip), String(x.pax), String(x.pesan), U.ribuan(x.penjualan)]; }));
     p.selesai('Report ' + r.label);
   }
 

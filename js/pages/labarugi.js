@@ -67,7 +67,7 @@
         { name: 'Direktur', label: 'Nama Direktur (diketahui oleh)', nilai: row.Direktur || '', attr: ' placeholder="' + esc(S.LR_DIREKTUR || 'Nama direktur') + '"' }, { name: 'Finance', label: 'Nama Finance', nilai: row.Finance || '', attr: ' placeholder="' + esc(S.LR_FINANCE || 'Nama finance') + '"' },
         { name: 'Kota', label: 'Kota tanda tangan', nilai: row.Kota || '', attr: ' placeholder="Banyuwangi"' }, { name: 'Tanggal_TTD', label: 'Tanggal laporan ("Per …")', type: 'date', nilai: row.Tanggal_TTD || set.tanggal },
         { name: 'Catatan', label: 'Catatan internal', full: true, nilai: row.Catatan || '' }]) +
-        '<p class="help muted" style="margin-top:10px">Insentif & Tax dihitung dari Laba Kotor Berjalan. Dividen & Laba Ditahan dari Earning After Interest and Tax (EAIT). Bila EAIT minus: dividen 0 dan laba ditahan = EAIT.</p>',
+        '<p class="help muted" style="margin-top:10px">Insentif & Tax dihitung dari Laba Kotor Berjalan. <b>EAIT = Laba Kotor Berjalan − Total Biaya Operasional (Operasional + Insentif) − Tax.</b> Dividen & Laba Ditahan dihitung dari EAIT; bila EAIT minus: dividen 0 dan laba ditahan = EAIT.</p>',
       aksi: [{ label: 'Batal' }, { label: 'Simpan', kelas: 'btn--primary', ikon: 'save', klik: async function (h, b) { var d = UI.bacaForm(h.body); d.Periode = ym; return (await C.aksi('laporan.atur', d, { btn: b })).success; } }] });
   }
 

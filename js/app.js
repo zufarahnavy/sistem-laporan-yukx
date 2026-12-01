@@ -47,6 +47,36 @@
   function ikonGoogle() { return '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>'; }
   function tautanSitus(S) { var u = S.LOGIN_TAUTAN_URL || (S.PT_WEB ? 'https://' + String(S.PT_WEB).replace(/^https?:\/\//, '') : ''); return /^https:\/\//.test(u) ? u : ''; }
 
+  /** Simpan & pulihkan keadaan tampilan saat halaman digambar ulang dengan data baru:
+   *  posisi gulir di dalam tabel/baris pilihan, <details> yang terbuka, elemen yang sedang difokus (beserta posisi kursor). */
+  var Keadaan = {
+    jalur: function (e, root) {
+      var p = []; while (e && e !== root) { var i = 0, s = e; while ((s = s.previousElementSibling)) i++; p.unshift(i + e.tagName); e = e.parentElement; }
+      return e === root ? p.join('/') : null;
+    },
+    cari: function (root, j) {
+      if (j == null) return null; var e = root, bag = j ? j.split('/') : [];
+      for (var k = 0; k < bag.length; k++) { var m = bag[k].match(/^(\d+)(.+)$/), c = e && e.children[+m[1]]; if (!c || c.tagName !== m[2]) return null; e = c; }
+      return e;
+    },
+    simpan: function (root) {
+      if (!root) return null; var self = this, k = { gulir: [], buka: [], fokus: null };
+      root.querySelectorAll('*').forEach(function (e) { if (e.scrollLeft || e.scrollTop) k.gulir.push([self.jalur(e, root), e.className, e.scrollLeft, e.scrollTop]); });
+      root.querySelectorAll('details[open]').forEach(function (e) { k.buka.push(self.jalur(e, root)); });
+      var a = document.activeElement;
+      if (a && a !== root && root.contains(a)) { k.fokus = { id: a.id, jalur: this.jalur(a, root), tag: a.tagName }; try { k.fokus.s = a.selectionStart; k.fokus.e = a.selectionEnd; } catch (er) { } }
+      return k;
+    },
+    pulihkan: function (root, k) {
+      if (!root || !k) return; var self = this;
+      k.gulir.forEach(function (g) { var e = self.cari(root, g[0]); if (e && e.className === g[1]) { e.scrollLeft = g[2]; e.scrollTop = g[3]; } });
+      k.buka.forEach(function (j) { var e = self.cari(root, j); if (e && e.tagName === 'DETAILS') e.open = true; });
+      var f = k.fokus; if (!f || root.contains(document.activeElement) && document.activeElement !== root) return;
+      var e = (f.id && document.getElementById(f.id)) || this.cari(root, f.jalur);
+      if (e && e.tagName === f.tag && root.contains(e)) { try { e.focus({ preventScroll: true }); if (f.s != null && e.setSelectionRange) e.setSelectionRange(f.s, f.e); } catch (er) { } }
+    }
+  };
+
   var App = {
     hal: null, args: [], query: {}, el: null, siap: false,
 
@@ -296,21 +326,23 @@
     renderNav: function () {
       var nav = document.getElementById('nav'); if (!nav) return;
       var n = this.hitungNav(), hal = this.hal, boleh = this.menuBoleh();
-      nav.innerHTML = boleh.map(function (m) {
+      var navHtml = boleh.map(function (m) {
         if (m.grup) return '<div class="nav__group label">' + esc(m.grup) + '</div>';
         return '<a href="#/' + m.id + '" data-tip="' + esc(m.label) + '" class="' + (hal === m.id ? 'on' : '') + '"' + (hal === m.id ? ' aria-current="page"' : '') + '>' + ic(m.ikon) + '<span>' + esc(m.label) + '</span>' + (n[m.id] ? '<b class="count">' + n[m.id] + '</b>' : '') + '</a>';
       }).join('');
+      if (nav._html !== navHtml) { nav.innerHTML = navHtml; nav._html = navHtml; }
       var bn = document.getElementById('bnav'), semua = boleh.filter(function (m) { return m.id; }), bawah = BAWAH.filter(function (id) { return semua.some(function (x) { return x.id === id; }); });
-      bn.innerHTML = bawah.map(function (id) { var m = semua.find(function (x) { return x.id === id; }); return '<a href="#/' + id + '" class="' + (hal === id ? 'on' : '') + '">' + '<span class="pill">' + ic(m.ikon, 22) + '</span>' + esc(m.label.split(' ')[0]) + (n[id] ? '<b class="count">' + n[id] + '</b>' : '') + '</a>'; }).join('') +
+      var bnHtml = bawah.map(function (id) { var m = semua.find(function (x) { return x.id === id; }); return '<a href="#/' + id + '" class="' + (hal === id ? 'on' : '') + '">' + '<span class="pill">' + ic(m.ikon, 22) + '</span>' + esc(m.label.split(' ')[0]) + (n[id] ? '<b class="count">' + n[id] + '</b>' : '') + '</a>'; }).join('') +
         '<button id="bn-lain" class="' + (bawah.indexOf(hal) < 0 ? 'on' : '') + '"><span class="pill">' + ic('ellipsis', 22) + '</span>Lainnya</button>';
-      document.getElementById('bn-lain').onclick = function () { App.lainnya(); };
+      if (bn._html !== bnHtml) { bn.innerHTML = bnHtml; bn._html = bnHtml; document.getElementById('bn-lain').onclick = function () { App.lainnya(); }; }
       this.bawahIni = bawah;
       var lc = document.getElementById('live-card'); if (!lc) return;
       var today = U.hariIni(), list = Store.D.Pesanan.map(function (p) { var i = HT.infoPesanan(p, Store.S); i.p = p; return i; }).filter(function (i) { return i.mulai && i.selesai >= today; });
       var jalan = list.filter(function (i) { return i.mulai <= today; }), dekat = U.urutkan(list.filter(function (i) { return i.mulai > today; }), function (i) { return i.mulai; });
-      var x = jalan[0] || dekat[0]; if (!x) { lc.innerHTML = ''; return; }
+      var x = jalan[0] || dekat[0]; if (!x) { if (lc._html !== '') { lc.innerHTML = ''; lc._html = ''; } return; }
       var h = U.selisihHari(today, x.mulai);
-      lc.innerHTML = '<div class="live-card" data-go="manifest/' + x.id + '" role="link" tabindex="0"><div class="between"><span class="label">' + (jalan.length ? jalan.length + ' trip berjalan' : 'Trip terdekat · H-' + h) + '</span><span class="dot ' + (jalan.length ? 'pulse' : '') + '"></span></div><b class="truncate">' + esc(x.p.Nama) + '</b><small class="truncate">' + x.pax + ' pax · ' + esc(x.p.Trip) + '</small></div>';
+      var lcHtml = '<div class="live-card" data-go="manifest/' + x.id + '" role="link" tabindex="0"><div class="between"><span class="label">' + (jalan.length ? jalan.length + ' trip berjalan' : 'Trip terdekat · H-' + h) + '</span><span class="dot ' + (jalan.length ? 'pulse' : '') + '"></span></div><b class="truncate">' + esc(x.p.Nama) + '</b><small class="truncate">' + x.pax + ' pax · ' + esc(x.p.Trip) + '</small></div>';
+      if (lc._html !== lcHtml) { lc.innerHTML = lcHtml; lc._html = lcHtml; }
     },
     lainnya: function () {
       var self = this, sisa = this.menuBoleh().filter(function (m) { return m.id && (self.bawahIni || []).indexOf(m.id) < 0; });
@@ -340,23 +372,43 @@
       var view = document.getElementById('view'); if (!view) return;
       this.el = view;
       if (ganti || awal || !def.segarkan || def.renderUlang) {
-        view.classList.remove('enter'); view.onclick = null; view.oninput = null; view.onchange = null; view.onkeydown = null;
+        view.classList.remove('enter'); view.removeAttribute('data-senyap'); view.onclick = null; view.oninput = null; view.onchange = null; view.onkeydown = null;
         def.render(view, this.args, q);
         view.classList.add('enter');
         if (ganti && !awal) { window.scrollTo({ top: 0 }); }
         if (!awal) { UI.hitungNaik(view); Grafik.hidupkan(view); }
-      } else if (def.navigasi) { def.navigasi(view, this.args, q); UI.pasTeks(view); }
-      else { def.segarkan(view, this.args, q); UI.pasTeks(view); }
+      } else if (def.navigasi) { view.setAttribute('data-senyap', ''); def.navigasi(view, this.args, q); UI.pasTeks(view); }
+      else { var kd = Keadaan.simpan(view); view.setAttribute('data-senyap', ''); def.segarkan(view, this.args, q); UI.pasTeks(view); Keadaan.pulihkan(view, kd); }
       document.title = (Store.S.APP_NAMA || 'YukBanyuwangi') + ' — ' + (menu ? menu.label : (def.judul || ''));
+      UI.segarGeser(view);
     },
-    segarkan: function () {
-      if (this._rafS) return; var self = this;
+    /** Gambar ulang halaman aktif dengan data terbaru — tanpa animasi masuk, posisi gulir/fokus/isian tetap.
+     *  o.latar = pembaruan dari latar belakang (sinkron, pekerja): ditunda selama pengguna mengetik, menekan, memilih teks, atau membuka menu. */
+    segarkan: function (o) {
+      var self = this;
+      if (o && o.latar && this.sibukPengguna()) { this.tundaSegar(); return; }
+      if (this._rafS) return;
       this._rafS = requestAnimationFrame(function () {
         self._rafS = 0; if (!Store.me || !document.getElementById('view')) return;
         var def = window.Halaman[self.hal]; self.renderNav(); self.badgeLonceng();
-        if (def) { if (def.segarkan) def.segarkan(self.el, self.args, self.query); else { var y = scrollY; def.render(self.el, self.args, self.query); window.scrollTo(0, y); } Grafik.hidupkan(self.el); UI.pasTeks(self.el); }
+        if (def) {
+          var kd = Keadaan.simpan(self.el); self.el.setAttribute('data-senyap', '');
+          if (def.segarkan) def.segarkan(self.el, self.args, self.query); else { var y = scrollY; def.render(self.el, self.args, self.query); window.scrollTo(0, y); }
+          Grafik.hidupkan(self.el); UI.pasTeks(self.el); Keadaan.pulihkan(self.el, kd); UI.segarGeser(self.el);
+        }
         if (self._segarCb) self._segarCb.forEach(function (f) { try { f(); } catch (e) { } });
       });
+    },
+    sibukPengguna: function () {
+      var a = document.activeElement, ketik = a && (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(a.type)));
+      if (ketik && Date.now() - (this._ketik || 0) < 8000) return true;
+      if (this._tekan || document.querySelector('.popover')) return true;
+      var sel = window.getSelection ? getSelection() : null; if (sel && !sel.isCollapsed && String(sel).trim()) return true;
+      return false;
+    },
+    tundaSegar: function () {
+      var self = this; if (this._tundaT) return;
+      this._tundaT = setInterval(function () { if (self.sibukPengguna()) return; clearInterval(self._tundaT); self._tundaT = 0; self.segarkan(); }, 1200);
     },
     padaSegar: function (f) { (this._segarCb = this._segarCb || []).push(f); },
     go: function (h) { location.hash = '#/' + h; },
@@ -365,6 +417,9 @@
     pasangGlobal: function () {
       if (this._global) return; this._global = true; var self = this;
       window.addEventListener('hashchange', function () { self.route(); });
+      ['keydown', 'input'].forEach(function (t) { document.addEventListener(t, function () { self._ketik = Date.now(); }, true); });
+      document.addEventListener('pointerdown', function () { self._tekan = true; }, true);
+      ['pointerup', 'pointercancel', 'blur'].forEach(function (t) { (t === 'blur' ? window : document).addEventListener(t, function () { self._tekan = false; }, true); });
       document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (Store.me) self.cari(); } });
       document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g && !e.target.closest('button:not([data-go]),a:not([data-go])')) { self.go(g.dataset.go); } });
       document.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var g = e.target.closest && e.target.closest('[data-go]'); if (g) self.go(g.dataset.go); } });

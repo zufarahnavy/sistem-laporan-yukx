@@ -58,18 +58,25 @@
     return h;
   }
 
+  /** Panel kanan (bawaan) atau o.tengah = pop-up lebar di tengah layar (layar penuh di ponsel).
+   *  o.sebelumTutup() → true/false/Promise: dipanggil saat ditutup lewat tombol ×, Esc, atau klik di luar (mis. tanya bila ada isian belum disimpan). */
   function drawer(o) {
-    var d = el('<aside class="drawer" role="dialog" aria-modal="true"><div class="drawer__head">' + (o.kepala || '') + '</div><div class="drawer__body">' + (o.isi || '') + '</div>' + (o.kaki ? '<div class="drawer__foot">' + o.kaki + '</div>' : '') + '</aside>');
-    var h = { el: d, tutup: tutup, ditutup: false };
-    var s = scrim(tutup); document.body.appendChild(d); kunciScroll(true);
+    var d = el('<aside class="drawer' + (o.tengah ? ' drawer--tengah' + (o.lebar ? ' drawer--' + o.lebar : '') : '') + '" role="dialog" aria-modal="true"' + (o.label ? ' aria-label="' + esc(o.label) + '"' : '') + '><div class="drawer__head">' + (o.kepala || '') + '</div><div class="drawer__body">' + (o.isi || '') + '</div>' + (o.kaki ? '<div class="drawer__foot">' + o.kaki + '</div>' : '') + '</aside>');
+    var h = { el: d, tutup: minta, paksa: tutup, ditutup: false }, bertanya = false;
+    var s = scrim(minta); document.body.appendChild(d); kunciScroll(true);
     requestAnimationFrame(function () { d.classList.add('show'); });
     function tutup() { if (h.ditutup) return; h.ditutup = true; d.classList.remove('show'); s.classList.remove('show'); setTimeout(function () { d.remove(); s.remove(); }, 350); lapisan = lapisan.filter(function (x) { return x !== h; }); if (!lapisan.length) kunciScroll(false); if (o.onTutup) o.onTutup(); }
-    d.addEventListener('click', function (e) { if (e.target.closest('[data-tutup]')) tutup(); });
+    function minta() {
+      if (h.ditutup || bertanya) return; if (!o.sebelumTutup) { tutup(); return; }
+      bertanya = true; Promise.resolve(o.sebelumTutup()).then(function (ok) { bertanya = false; if (ok) tutup(); }, function () { bertanya = false; });
+    }
+    d.addEventListener('click', function (e) { if (e.target.closest('[data-tutup]')) minta(); });
     lapisan.push(h); if (o.onBuka) o.onBuka(h);
+    if (o.tengah) { d.setAttribute('tabindex', '-1'); setTimeout(function () { if (!d.contains(document.activeElement)) d.focus({ preventScroll: true }); }, 60); }
     return h;
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && lapisan.length) { lapisan[lapisan.length - 1].tutup(); } });
-  function tutupSemua() { lapisan.slice().forEach(function (h) { h.tutup(); }); }
+  function tutupSemua() { lapisan.slice().forEach(function (h) { (h.paksa || h.tutup)(); }); }
 
   function konfirmasi(o) {
     return new Promise(function (res) {
@@ -280,7 +287,58 @@
     return '<div class="kerangka" aria-busy="true" aria-label="Memuat data">' + b.join('') + '</div>';
   }
 
-  window.UI = { el: el, toast: toast, modal: modal, drawer: drawer, konfirmasi: konfirmasi, popover: popover, tutupPopover: tutupPopover, tutupSemua: tutupSemua, form: form, siapkanForm: siapkanForm, bacaForm: bacaForm, cekWajib: cekWajib,
+  // ---------------------------------------------------------------- baris pilihan yang bisa digeser (v2.2.1)
+  // Tab, chip, segmen, dan tab sheet: roda mouse & seret mouse menggeser ke samping, bayangan di tepi menandai masih ada isi,
+  // tombol ‹ › untuk pembungkus .geser-wrap. Di laptop chip & tab turun baris (CSS) sehingga semua terlihat.
+  var GESER = '.chips-scroll,.tabs,.seg,.tab-sheet,.penampil__mini,.rk-contoh > div';
+  function perbaruiGeser(e) {
+    var max = e.scrollWidth - e.clientWidth, bisa = max > 2, kiri = bisa && e.scrollLeft > 2, kanan = bisa && e.scrollLeft < max - 2;
+    e.classList.toggle('geser-kiri', kiri); e.classList.toggle('geser-kanan', kanan);
+    var w = e.parentElement; if (w && w.classList.contains('geser-wrap')) { w.classList.toggle('bisa-kiri', kiri); w.classList.toggle('bisa-kanan', kanan); }
+  }
+  function segarGeser(root) {
+    (root || document).querySelectorAll(GESER).forEach(function (e) {
+      if (!e._geserAwal) {
+        e._geserAwal = 1; var on = e.querySelector('.on,[aria-selected="true"]');
+        if (on && !e.scrollLeft && e.scrollWidth - e.clientWidth > 2 && on.offsetLeft + on.offsetWidth > e.clientWidth) e.scrollLeft = Math.max(0, on.offsetLeft - (e.clientWidth - on.offsetWidth) / 2);
+      }
+      perbaruiGeser(e);
+    });
+  }
+  document.addEventListener('scroll', function (ev) { var t = ev.target; if (t && t.matches && t.matches(GESER)) perbaruiGeser(t); }, true);
+  var tResize = 0; window.addEventListener('resize', function () { clearTimeout(tResize); tResize = setTimeout(function () { segarGeser(); }, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { segarGeser(); });
+  document.addEventListener('wheel', function (ev) {
+    var e = ev.target.closest && ev.target.closest(GESER); if (!e || ev.ctrlKey) return;
+    var max = e.scrollWidth - e.clientWidth; if (max <= 2) return;
+    var d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY; if (!d) return;
+    if ((d < 0 && e.scrollLeft <= 0) || (d > 0 && e.scrollLeft >= max - 1)) return;
+    e.scrollLeft += d * (ev.deltaMode === 1 ? 32 : 1); ev.preventDefault();
+  }, { passive: false });
+  var seret = null;
+  document.addEventListener('pointerdown', function (ev) {
+    if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+    var e = ev.target.closest && ev.target.closest(GESER); if (!e || e.scrollWidth - e.clientWidth <= 2) return;
+    seret = { e: e, x: ev.clientX, l: e.scrollLeft, gerak: false };
+  });
+  document.addEventListener('pointermove', function (ev) {
+    if (!seret) return; var dx = ev.clientX - seret.x;
+    if (!seret.gerak && Math.abs(dx) > 6) { seret.gerak = true; seret.e.classList.add('diseret'); }
+    if (seret.gerak) { seret.e.scrollLeft = seret.l - dx; ev.preventDefault(); }
+  });
+  document.addEventListener('pointerup', function () {
+    if (!seret) return; var s = seret; seret = null; s.e.classList.remove('diseret');
+    if (s.gerak) { var blok = function (ev) { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', blok, true); setTimeout(function () { document.removeEventListener('click', blok, true); }, 60); }
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-geser]'); if (!b) return;
+    var e = b.parentElement && b.parentElement.querySelector(GESER); if (!e) return;
+    e.scrollBy({ left: Number(b.dataset.geser) * Math.max(120, e.clientWidth * 0.7), behavior: 'smooth' });
+  });
+  /** Pembungkus dengan tombol ‹ › untuk baris tab panjang (mis. tab sheet). */
+  function bungkusGeser(isi) { return '<div class="geser-wrap"><button type="button" class="geser-panah kiri" data-geser="-1" aria-label="Geser ke kiri" tabindex="-1">' + ic('chevron-left', 18) + '</button>' + isi + '<button type="button" class="geser-panah kanan" data-geser="1" aria-label="Geser ke kanan" tabindex="-1">' + ic('chevron-right', 18) + '</button></div>'; }
+
+  window.UI = { el: el, segarGeser: segarGeser, bungkusGeser: bungkusGeser, toast: toast, modal: modal, drawer: drawer, konfirmasi: konfirmasi, popover: popover, tutupPopover: tutupPopover, tutupSemua: tutupSemua, form: form, siapkanForm: siapkanForm, bacaForm: bacaForm, cekWajib: cekWajib,
     tabel: tabel, kosong: kosong, avatar: avatar, badge: badge, TONE: TONE, stat: stat, hitung: hitung, hitungNaik: hitungNaik, pasTeks: pasTeks, pilihGambar: pilihGambar, perkecil: perkecil,
     putar: putar, garis: garis, proses: proses, kilat: kilat, langkah: langkah, kerangka: kerangka };
 })();

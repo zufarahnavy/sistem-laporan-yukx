@@ -54,7 +54,7 @@
       '<div class="lembar-wrap"><table class="lembar rk"><thead>' + h1 + h2 + '</thead><tbody>' + body + '</tbody>' + foot + '</table></div></section>';
   }
 
-  // ---------------------------------------------------------------- editor (drawer)
+  // ---------------------------------------------------------------- editor (pop-up tengah)
   function cari(id, D) { return HT.rekapDaftar(D || Store.D, { S: Store.S, today: U.hariIni() }).find(function (r) { return r.id === id; }) || null; }
   /** Rekap dengan isian editor (angka manual) yang belum disimpan → pratinjau langsung. */
   function rkDraft(id) {
@@ -75,11 +75,12 @@
     var kunciKol = Object.keys(r.kol || {}).concat(ed.tambahKol || []), kolRinci = HT.kolomDenganKustom(LA, r.bagian, kunciKol);
     var riw = (U.parseJson(r.row && r.row.Riwayat, []) || []).slice().reverse();
     var anggota = r.anggota || [];
-    var html = '<div class="card card--tight"><div class="mini-kpi"><div><span class="label">Penjualan</span><b class="num">' + U.rp(r.penjualan) + '</b></div><div><span class="label">Pengeluaran (HPP)</span><b class="num">' + U.rp(r.pengeluaran) + '</b></div><div><span class="label">Laba kotor</span><b class="num ' + (r.rugi ? 'danger' : 'ok') + '">' + U.rp(r.laba) + '</b></div><div><span class="label">Margin</span><b class="num">' + persen(r.margin) + '</b></div></div>' +
+    var html = '<div class="card card--tight rk-ed-kpi"><div class="mini-kpi"><div><span class="label">Penjualan</span><b class="num">' + U.rp(r.penjualan) + '</b></div><div><span class="label">Pengeluaran (HPP)</span><b class="num">' + U.rp(r.pengeluaran) + '</b></div><div><span class="label">Laba kotor</span><b class="num ' + (r.rugi ? 'danger' : 'ok') + '">' + U.rp(r.laba) + '</b></div><div><span class="label">Margin</span><b class="num">' + persen(r.margin) + '</b></div></div>' +
       (!ro && r.budgetKalkulasi ? '<p class="help muted" style="margin-top:8px">Total kalkulasi pesanan: ' + U.rp(r.budgetKalkulasi) + (r.pengeluaran !== r.budgetKalkulasi ? ' · setelah koreksi manual: ' + U.rp(r.pengeluaran) : '') + '</p>' : '') +
       (!ro && r.tanpaKalkulasi ? '<div class="note warn" style="margin-top:8px">' + ic('triangle-alert') + '<span>' + r.tanpaKalkulasi + ' dari ' + anggota.length + ' pesanan belum punya kalkulasi — isi kalkulasinya atau isi HPP manual di bawah.</span></div>' : '') + '</div>';
+    var kiri = '', kanan = '';
     // anggota kloter
-    html += '<div class="card card--tight"><div class="between" style="margin-bottom:8px"><b>' + (anggota.length > 1 ? 'Kloter · ' + anggota.length + ' pesanan' : 'Pesanan') + '</b><span class="muted" style="font-size:12.5px">' + esc(r.inf.jadwal || '') + ' · ' + r.qty + ' pax</span></div><div class="stack" style="gap:4px">' +
+    kiri += '<div class="card card--tight rk-ed-anggota"><div class="between" style="margin-bottom:8px"><b>' + (anggota.length > 1 ? 'Kloter · ' + anggota.length + ' pesanan' : 'Pesanan') + '</b><span class="muted" style="font-size:12.5px">' + esc(r.inf.jadwal || '') + ' · ' + r.qty + ' pax</span></div><div class="stack" style="gap:4px">' +
       anggota.map(function (a) {
         var ada = !!Store.get('Pesanan', a.id);
         return '<div class="row rk-anggota" style="gap:10px"><div class="row__text"><b class="truncate" style="display:block">' + esc(a.nama) + '</b><small class="muted">' + a.pax + ' pax · ' + U.rp(a.penjualan) + (a.pic ? ' · ' + esc(a.pic) : '') + '</small></div>' +
@@ -88,11 +89,11 @@
       }).join('') + '</div>' +
       (r.kunci && r.anggotaBaru && r.anggotaBaru.length ? '<div class="note warn" style="margin-top:8px">' + ic('info') + '<span><b>' + r.anggotaBaru.length + ' pesanan baru</b> (' + r.anggotaBaru.map(function (a) { return esc(a.nama); }).join(', ') + ') masuk ke trip ini setelah difinalisasi dan belum terhitung. Buka finalisasi lalu finalisasi ulang.</span></div>' : '') + '</div>';
     // kode & kapal
-    html += '<div class="card card--tight"><div class="form">' +
+    kiri += '<div class="card card--tight rk-ed-kode"><div class="form">' +
       '<div class="field field--full"><label for="rk-kode">' + esc(L.L.KODE) + '</label><input class="input" id="rk-kode" data-e="kode" value="' + esc(ro ? r.kode : ed.kode) + '"' + (ro ? ' disabled' : '') + ' placeholder="' + esc(r.kodeAuto) + '"><small class="help muted">Otomatis dari kode trip di database' + (anggota.length > 1 ? ' (jenis trip + tanggal)' : '') + '. Boleh diubah.</small></div>' +
       (r.bagian === 'SB' ? '<div class="field field--full"><label for="rk-kapal">' + esc(L.L.PIC) + ' (kapal)</label><input class="input" id="rk-kapal" data-e="kapal" value="' + esc(ro ? r.kapal : ed.kapal) + '"' + (ro ? ' disabled' : '') + ' placeholder="Nama kapal"></div>' : '') + '</div></div>';
     // HPP per kolom: otomatis vs manual
-    html += '<div class="card card--tight"><div class="between" style="margin-bottom:6px"><b>HPP per kolom</b>' + (ed.kotor ? '<span class="badge warn">Belum disimpan</span>' : '') + '</div>' +
+    kanan += '<div class="card card--tight rk-ed-hpp"><div class="between" style="margin-bottom:6px"><b>HPP per kolom</b>' + (ed.kotor ? '<span class="badge warn">Belum disimpan</span>' : '') + '</div>' +
       (ro ? '' : '<p class="help muted" style="margin-bottom:10px">Kolom <b>Otomatis</b> = jumlah kalkulasi semua pesanan di baris ini. Isi kolom <b>Manual</b> bila angka nota/realisasi berbeda — kosongkan untuk kembali otomatis.</p>') +
       '<div class="lembar-wrap"><table class="rk-rinci"><thead><tr><th>Kolom</th><th class="num">Otomatis</th>' + (ro ? '' : '<th class="num">Manual</th>') + '<th class="num">Dipakai</th></tr></thead><tbody>' +
       kolRinci.map(function (k) {
@@ -103,8 +104,9 @@
           '<td class="num"><b>' + U.ribuan(pakai) + '</b></td></tr>';
       }).join('') + '</tbody><tfoot><tr><td><b>Total</b></td><td class="num">' + U.ribuan(r.budgetKalkulasi || Object.keys(r.kolAuto || {}).reduce(function (s, k) { return s + (r.kolAuto[k] || 0); }, 0)) + '</td>' + (ro ? '' : '<td></td>') + '<td class="num"><b>' + U.ribuan(r.pengeluaran) + '</b></td></tr></tfoot></table></div>' +
       (ro ? '' : '<div class="row wrap" style="gap:6px;margin-top:10px"><button class="btn btn--ghost btn--sm" data-x="kolLain">' + ic('plus', 16) + 'Kolom lain</button><button class="btn btn--ghost btn--sm" data-x="kosongkan">' + ic('rotate-ccw', 16) + 'Semua otomatis</button></div>') + '</div>';
-    html += '<div class="card card--tight"><label for="rk-cat" style="font-weight:700;display:block;margin-bottom:6px">Catatan</label><textarea class="textarea" id="rk-cat" data-e="catatan" rows="2"' + (ro ? ' disabled' : '') + ' placeholder="mis. Nota konsumsi tambahan hari ke-2">' + esc(ro ? (r.row && r.row.Catatan || '') : ed.catatan) + '</textarea></div>';
-    if (riw.length) html += '<div class="card card--tight"><b style="display:block;margin-bottom:10px">Riwayat</b><div class="timeline">' + riw.slice(0, 10).map(function (h) { return '<div class="tl ' + (/Finalisasi/.test(h.a) && !/Buka/.test(h.a) ? 'on' : /Buka/.test(h.a) ? 'bad' : '') + '"><b>' + esc(h.a) + '</b><small>' + esc(h.o) + ' · ' + esc(F.waktu(h.w)) + '</small>' + (h.k ? '<div class="quote">' + esc(h.k) + '</div>' : '') + '</div>'; }).join('') + '</div></div>';
+    kiri += '<div class="card card--tight rk-ed-cat"><label for="rk-cat" style="font-weight:700;display:block;margin-bottom:6px">Catatan</label><textarea class="textarea" id="rk-cat" data-e="catatan" rows="2"' + (ro ? ' disabled' : '') + ' placeholder="mis. Nota konsumsi tambahan hari ke-2">' + esc(ro ? (r.row && r.row.Catatan || '') : ed.catatan) + '</textarea></div>';
+    if (riw.length) kiri += '<div class="card card--tight rk-ed-riw"><b style="display:block;margin-bottom:10px">Riwayat</b><div class="timeline">' + riw.slice(0, 10).map(function (h) { return '<div class="tl ' + (/Finalisasi/.test(h.a) && !/Buka/.test(h.a) ? 'on' : /Buka/.test(h.a) ? 'bad' : '') + '"><b>' + esc(h.a) + '</b><small>' + esc(h.o) + ' · ' + esc(F.waktu(h.w)) + '</small>' + (h.k ? '<div class="quote">' + esc(h.k) + '</div>' : '') + '</div>'; }).join('') + '</div></div>';
+    html += '<div class="rk-ed"><div class="rk-ed__kiri">' + kiri + '</div><div class="rk-ed__kanan">' + kanan + '</div></div>';
     if (r.hilangDiSheet) html += '<div class="note warn">' + ic('info') + '<span>Pesanan kloter ini sudah tidak ada di sheet — rekap final dipertahankan sebagai arsip.</span></div>';
     return html;
   }
@@ -121,17 +123,30 @@
   }
   function bukaEditor(id) {
     var r = cari(id); if (!r) { UI.toast('Data rekap tidak ditemukan — mungkin pesanannya sudah dipindah tanggal.', 'warn'); return; }
-    if (st.drawer && !st.drawer.h.ditutup) st.drawer.h.tutup();
+    if (st.drawer && !st.drawer.h.ditutup) (st.drawer.h.paksa || st.drawer.h.tutup)();
     mulaiEdit(id);
     var kepala = '<div class="between"><span class="label">Rekap · ' + esc(r.tab) + '</span><div class="row" style="gap:6px">' + UI.badge(r.kunci ? 'Final' : 'Draft') + '<button class="icon-btn" data-tutup aria-label="Tutup">' + ic('x') + '</button></div></div>' +
       '<div class="psn-kartu"><div class="psn-kartu__ava ' + (r.bagian === 'SB' ? 'sb' : '') + '">' + ic(r.bagian === 'SB' ? 'sailboat' : 'mountain', 22) + '</div><div class="row__text"><b class="truncate" style="display:block;font-size:16px">' + esc(r.kode) + '</b><small class="muted truncate" style="display:block">' + esc(r.trip) + '</small></div>' +
       '<div class="psn-kartu__meta"><span>' + ic('calendar-days', 15) + esc(r.inf.jadwal || '-') + '</span><span>' + ic('users', 15) + r.qty + ' pax</span><span>' + ic('layers', 15) + r.anggota.length + ' pesanan</span></div></div>';
-    var h = UI.drawer({ kepala: kepala, isi: isiEditor(id), kaki: kakiEditor(id), onTutup: function () { st.drawer = null; st.ed = null; if (/[?&]id=/.test(location.hash)) history.replaceState(null, '', '#/rekap?bulan=' + bulan()); } });
+    var h = UI.drawer({ tengah: true, lebar: 'xl', label: 'Edit rekap ' + r.kode, kepala: kepala, isi: isiEditor(id), kaki: kakiEditor(id),
+      sebelumTutup: function () { if (!st.ed || !st.ed.kotor) return true; return UI.konfirmasi({ judul: 'Tutup tanpa menyimpan?', teks: 'HPP manual, kode trip, atau catatan yang baru diubah belum disimpan dan akan hilang.', ok: 'Tutup tanpa simpan', batal: 'Kembali', bahaya: true }); },
+      onTutup: function () { st.drawer = null; st.ed = null; if (/[?&]id=/.test(location.hash)) history.replaceState(null, '', '#/rekap?bulan=' + bulan()); } });
     st.drawer = { h: h, id: id };
     function segar(semua) {
       var b = h.el.querySelector('.drawer__body'), y = b.scrollTop, fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.m : null, pos = fokus ? document.activeElement.selectionStart : 0;
       if (semua) b.innerHTML = isiEditor(id);
-      else { var tmp = document.createElement('div'); tmp.innerHTML = isiEditor(id); var tc = tmp.querySelectorAll(':scope > .card'), bc = b.querySelectorAll(':scope > .card'); if (tc.length !== bc.length) b.innerHTML = tmp.innerHTML; else { bc[0].replaceWith(tc[0]); bc[3].querySelectorAll('tbody tr').forEach(function (tr, i) { var baru = tc[3].querySelectorAll('tbody tr')[i]; if (baru) { tr.className = baru.className; tr.lastElementChild.innerHTML = baru.lastElementChild.innerHTML; } }); var tf = bc[3].querySelector('tfoot'), tfb = tc[3].querySelector('tfoot'); if (tf && tfb) tf.innerHTML = tfb.innerHTML; bc[3].querySelector('.between').innerHTML = tc[3].querySelector('.between').innerHTML; } }
+      else {
+        var tmp = document.createElement('div'); tmp.innerHTML = isiEditor(id);
+        var kb = b.querySelector('.rk-ed-kpi'), kt = tmp.querySelector('.rk-ed-kpi'), hb = b.querySelector('.rk-ed-hpp'), ht = tmp.querySelector('.rk-ed-hpp');
+        var trB = hb ? hb.querySelectorAll('tbody tr') : [], trT = ht ? ht.querySelectorAll('tbody tr') : [];
+        if (!kb || !kt || !hb || !ht || trB.length !== trT.length) b.innerHTML = tmp.innerHTML;
+        else {
+          kb.replaceWith(kt);
+          trB.forEach(function (tr, i) { var baru = trT[i]; tr.className = baru.className; tr.lastElementChild.innerHTML = baru.lastElementChild.innerHTML; });
+          var tf = hb.querySelector('tfoot'), tfb = ht.querySelector('tfoot'); if (tf && tfb) tf.innerHTML = tfb.innerHTML;
+          hb.querySelector('.between').innerHTML = ht.querySelector('.between').innerHTML;
+        }
+      }
       b.scrollTop = y;
       if (semua) { var f = h.el.querySelector('.drawer__foot'); if (f) f.innerHTML = kakiEditor(id); if (fokus) { var inp = b.querySelector('[data-m="' + fokus + '"]'); if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) { } } } }
     }

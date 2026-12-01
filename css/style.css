@@ -312,6 +312,30 @@ td .sub{display:block;font-size:12px;color:var(--c-text-muted);font-weight:500}
 .drawer__head{background:var(--c-surface);padding:var(--s-5);border-bottom:1px solid var(--c-border)}
 .drawer__foot{display:flex;gap:var(--s-2);padding:var(--s-4);border-top:1px solid var(--c-border);background:var(--c-surface)}
 .drawer__foot .btn{flex:1}
+.drawer:focus{outline:none}
+/* v2.2.1 — pop-up lebar di tengah (editor rekap) */
+.drawer--tengah{top:50%;left:50%;right:auto;bottom:auto;width:min(1080px,calc(100vw - 48px));height:auto;max-height:calc(100dvh - 48px);border:1px solid var(--c-border);border-radius:var(--r-lg);overflow:hidden;transform:translate(-50%,-47%) scale(.97);opacity:0;transition:transform .3s var(--ease),opacity .25s var(--ease)}
+.drawer--tengah.show{transform:translate(-50%,-50%);opacity:1}
+.drawer--tengah .drawer__head{padding:var(--s-4) var(--s-5)}
+.drawer--tengah .drawer__head .psn-kartu{margin-top:8px}
+.drawer--tengah .drawer__body{padding:var(--s-4) var(--s-5)}
+.drawer--tengah .drawer__foot{justify-content:flex-end;padding:var(--s-3) var(--s-5)}
+.drawer--tengah .drawer__foot .btn{flex:0 0 auto;min-width:150px}
+.rk-ed{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--s-3);align-items:start}
+.rk-ed__kiri,.rk-ed__kanan{display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
+@media (max-width:900px){
+  .rk-ed{grid-template-columns:minmax(0,1fr)}
+  .rk-ed__kiri,.rk-ed__kanan{display:contents}
+  .rk-ed-anggota{order:1} .rk-ed-kode{order:2} .rk-ed-hpp{order:3} .rk-ed-cat{order:4} .rk-ed-riw{order:5}
+}
+@media (max-width:720px){
+  .drawer--tengah{inset:0;width:100vw;max-height:none;height:100dvh;border-radius:0;border:0;transform:translateY(24px);padding-top:env(safe-area-inset-top)}
+  .drawer--tengah.show{transform:none}
+  .drawer--tengah .drawer__head{padding:var(--s-3) var(--s-4)}
+  .drawer--tengah .drawer__body{padding:var(--s-3) var(--s-4)}
+  .drawer--tengah .drawer__foot{padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))}
+  .drawer--tengah .drawer__foot .btn{flex:1;min-width:0}
+}
 .popover{position:fixed;z-index:220;min-width:260px;max-width:min(380px,calc(100vw - 24px));background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);box-shadow:var(--shadow-pop);padding:var(--s-2);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .18s,transform .2s var(--ease)}
 .popover.show{opacity:1;transform:none}
 .menu-item{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:44px;padding:0 var(--s-3);border:0;background:none;border-radius:var(--r-sm);cursor:pointer;text-align:left;font-weight:600;color:var(--c-text);transition:background .15s}
@@ -517,6 +541,9 @@ td .sub{display:block;font-size:12px;color:var(--c-text-muted);font-weight:500}
 }
 @media (max-width:380px){ .bento.two-sm{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}}
+/* v2.2.1 — gambar ulang karena data baru: tanpa animasi masuk (tidak berkedip). Tanda dilepas saat pindah menu. */
+#view[data-senyap].enter > *,#view[data-senyap] .enter > *,#view[data-senyap] .stagger > *,#view[data-senyap] .fade,#view[data-senyap] .progress > i,#view[data-senyap] .bar-grow,#view[data-senyap] .rank__trek i,#view[data-senyap] .tabs button.on::after{animation:none !important}
+#view[data-senyap] [data-gauge],#view[data-senyap] [data-gauge-dot]{transition:none !important}
 
 /* ---------- Cetak (invoice/manifest/laporan) — kertas A4 ---------- */
 .paper{z-index:0}
@@ -1389,3 +1416,32 @@ table.lk td.neg{color:var(--c-danger)}
 .dok-pratinjau .kertas-svg{display:block;width:100%;height:auto}
 .warna-pilih{display:flex;align-items:center;gap:8px}
 .warna-pilih input[type=color]{width:44px;height:38px;border:1px solid var(--c-border);border-radius:var(--r-sm);padding:2px;background:var(--c-surface)}
+
+/* ---------- v2.2.1 — baris pilihan: turun baris di laptop, geser + bayangan tepi di ponsel ---------- */
+@media (min-width:721px){
+  .chips-scroll{flex-wrap:wrap;overflow-x:visible;padding-bottom:0;margin-bottom:0}
+  .tabs{flex-wrap:wrap}
+}
+.geser-kanan{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.geser-kiri{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.geser-kiri.geser-kanan{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+.diseret{cursor:grabbing;user-select:none}
+.diseret *{pointer-events:none}
+.geser-wrap{position:relative;min-width:0}
+.geser-panah{position:absolute;top:50%;z-index:3;width:32px;height:32px;margin-top:-17px;border-radius:50%;border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);box-shadow:var(--shadow-card);display:none;place-items:center;cursor:pointer;padding:0}
+.geser-panah:hover{color:var(--c-primary);border-color:var(--c-primary)}
+.geser-panah.kiri{left:-6px} .geser-panah.kanan{right:-6px}
+.geser-wrap.bisa-kiri .geser-panah.kiri,.geser-wrap.bisa-kanan .geser-panah.kanan{display:grid}
+@media (hover:none){ .geser-panah{display:none !important} }
+/* v2.2.1 — pilihan periode Report & Analitik */
+.rp-periode{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.rp-periode__isi label{font-size:var(--fs-sm)}
+.rp-periode__lbl{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--c-text);min-width:0}
+.rp-periode__lbl small{margin-left:4px}
+@media (max-width:720px){ .rp-periode{flex-direction:column;align-items:stretch} .rp-periode .seg{align-self:flex-start} .rp-periode__lbl{margin-left:0} .rp-periode__isi .select{flex:1;min-width:0} .rp-periode__isi label{flex:1 1 140px;min-width:0} }
+.tabel-geser{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+/* v2.2.1 — perbaikan responsif hasil audit */
+table.lk,table.lr-mini{min-width:0}
+.search-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.psn-baris__nama{overflow-wrap:anywhere}
+@media (max-width:720px){ tbody td.main{align-items:stretch} tbody td.main > *{max-width:100%} }

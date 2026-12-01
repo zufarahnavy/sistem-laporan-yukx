@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- *  YukBanyuwangi — LOGIKA.gs  ·  Mesin Logika Bisnis Bersama  ·  v2.2.0
+ *  YukBanyuwangi — LOGIKA.gs  ·  Mesin Logika Bisnis Bersama  ·  v2.2.1
  * ============================================================================
  *  Berkas ini dipakai di DUA tempat TANPA perubahan:
  *    1) Backend Google Apps Script  → Logika.gs
@@ -22,7 +22,7 @@
 var YX = (function () {
   'use strict';
 
-  var VERSI = '2.2.0';
+  var VERSI = '2.2.1';
   var TZ_MENIT = 420; // WIB (UTC+7)
 
   // ==========================================================================
@@ -127,10 +127,10 @@ var YX = (function () {
   };
   // Label baris HPP di Laporan Penjualan (mengikuti contoh laporan klien — bisa diubah Admin di Pengaturan → Dokumen)
   var LAP_LABEL_DEFAULT = {
-    YB: { KEND: '*Kendaraan', BBM: '*BBM', HOTEL: '*Hotel & Akomodasi', KONSUM: '*Konsumsi', KARCIS: '*Karcis Lokasi Wisata', KAPAL: '*Kapal', TLGUIDE: '*TL & Guide', LL: '*Biaya Lain - Lain', SERVICE: '*Service', INSENTIF: '*Insentif' },
+    YB: { KEND: 'Kendaraan', BBM: 'BBM', HOTEL: 'Hotel & Akomodasi', KONSUM: 'Konsumsi', KARCIS: 'Karcis Lokasi Wisata', KAPAL: 'Kapal', TLGUIDE: 'TL & Guide', LL: 'Biaya Lain - Lain', SERVICE: 'Service', INSENTIF: 'Insentif' },
     SB: { KAPTEN: 'Kapten', BBMOLI: 'BBM dan Oli', KORLAP: 'Korlap', KONSUMSB: 'Konsumsi + Air Mineral', ASURANSI: 'Asuransi', GUIDE: 'Guide', GWD: 'GWD', TIKET: 'Tiket', ALAT: 'Perawatan Alat', LAIN: 'Lain-lain' }
   };
-  var LR_LABEL_DEFAULT = { PENJUALAN: 'PENJUALAN', YB: '*Yukbanyuwangi', SB: '*Sunrise boat', TOTAL: 'Total', HPP: 'BIAYA OPERASIONAL', LABA_KOTOR: 'LABA KOTOR BERJALAN', OPS: 'BIAYA OPERASIONAL',
+  var LR_LABEL_DEFAULT = { PENJUALAN: 'PENJUALAN', YB: 'Yukbanyuwangi', SB: 'Sunrise boat', TOTAL: 'Total', HPP: 'BIAYA OPERASIONAL', LABA_KOTOR: 'LABA KOTOR BERJALAN', OPS: 'BIAYA OPERASIONAL',
     OPS_BARIS: 'Operasional {periode}', INSENTIF: 'Insentif Bulanan {persen}', TAX: 'Tax ({persen})', EAIT: 'Earning After Interest and Tax', DIVIDEN: 'Dividen {persen}', DITAHAN: 'Laba Ditahan Untuk Kas {persen}',
     DIKETAHUI: 'Diketahui Oleh', JAB_KIRI: 'DIREKTUR', JAB_KANAN: 'FINANCE' };
   /** Pengaturan kop & tata letak per dokumen. String kosong = ikut kop umum / Pengaturan aplikasi. */
@@ -139,7 +139,7 @@ var YX = (function () {
     kop: { nama: '', merek: '', alamat: '', telp: '', email: '', web: '', logo: '', posisi: 'kiri', garis: 'YA', warna: '' },
     invoice: { nama: '', merek: '', alamat: '', telp: '', web: '', logo: '' },
     manifest: { nama: '', logo: '' },
-    rekap: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'REKAPITULASI TRIP', kertas: 'A4', arah: 'lanskap', huruf: '100', warna: '', catatan: 'YA', kaki: '' },
+    rekap: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'REKAPITULASI TRIP', kertas: 'A4', arah: 'lanskap', huruf: '100', warna: '', catatan: 'YA', meta: 'YA', warnaRugi: 'YA', warnaManual: 'YA', kaki: '' },
     penjualan: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'LAPORAN PENJUALAN', kertas: 'A4', arah: 'potret', huruf: '100', warna: '', nol: 'YA', kaki: '',
       L_PENJUALAN: 'PENJUALAN', L_HPP: 'HARGA POKOK PENJUALAN', L_TOTAL: 'Total Biaya', L_LABA: 'Laba Bulan Berjalan', label: { YB: {}, SB: {} } },
     labarugi: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'LAPORAN LABA RUGI', kertas: 'A4', arah: 'potret', huruf: '100', warna: '', kaki: '', ttd: 'YA', label: {} },
@@ -797,8 +797,18 @@ var YX = (function () {
     if ((m = kode.match(/^(\d{4})-(\d{2})$/))) { var akhir = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate(); return { dari: kode + '-01', sampai: kode + '-' + pad(akhir, 2), label: labelBulan(kode), kode: kode }; }
     if ((m = kode.match(/^Q([1-4])-(\d{4})$/))) { var q = +m[1], b1 = (q - 1) * 3 + 1, b3 = b1 + 2, ak = new Date(Date.UTC(+m[2], b3, 0)).getUTCDate(); return { dari: m[2] + '-' + pad(b1, 2) + '-01', sampai: m[2] + '-' + pad(b3, 2) + '-' + pad(ak, 2), label: 'Kuartal ' + q + ' ' + m[2], kode: kode }; }
     if ((m = kode.match(/^(\d{4})$/))) return { dari: kode + '-01-01', sampai: kode + '-12-31', label: 'Tahun ' + kode, kode: kode };
+    if ((m = kode.match(/^(\d{4}-\d{2})\.\.(\d{4}-\d{2})$/))) {          // v2.2.1: rentang bulan "2026-01..2026-06" (maks. 24 bulan)
+      var a = m[1] <= m[2] ? m[1] : m[2], z = m[1] <= m[2] ? m[2] : m[1]; if (daftarBulan(a, z).length > 24) a = geserBulan(z, -23);
+      if (a === z) return rentangPeriode(a, today);
+      var lb = a.slice(0, 4) === z.slice(0, 4) ? BULAN[+a.slice(5, 7) - 1] + ' – ' + labelBulan(z) : labelBulan(a) + ' – ' + labelBulan(z);
+      return { dari: a + '-01', sampai: akhirBulan(z), label: lb, kode: a + '..' + z };
+    }
     return { dari: '', sampai: '', label: 'Semua periode', kode: 'semua' };
   }
+  /** Daftar bulan 'YYYY-MM' dari a sampai z (inklusif). */
+  function daftarBulan(a, z) { var out = []; if (!/^\d{4}-\d{2}$/.test(a || '') || !/^\d{4}-\d{2}$/.test(z || '') || a > z) return out; for (var b = a; b <= z && out.length < 600; b = geserBulan(b, 1)) out.push(b); return out; }
+  /** Jenis periode: 'bulan' | 'kuartal' | 'tahun' | 'rentang' | 'semua'. */
+  function jenisPeriode(kode) { kode = str(kode); return /^\d{4}-\d{2}$/.test(kode) ? 'bulan' : /^Q[1-4]-\d{4}$/.test(kode) ? 'kuartal' : /^\d{4}$/.test(kode) ? 'tahun' : /\.\./.test(kode) ? 'rentang' : 'semua'; }
   function geserBulan(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1, 2); }
   function akhirBulan(ym) { return ym + '-' + pad(new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), 2); }
   function persenDari(v, d) { var s = str(v); if (s === '') s = str(d); var n = Number(s.replace(',', '.')); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
@@ -992,27 +1002,42 @@ var YX = (function () {
     return Object.keys(o).map(function (k) { return o[k]; });
   }
   /** opsi: {bulan:'YYYY-MM', basis:'trip'|'pesan', tab:'', S, today} */
+  /** Report & Analitik. opsi.periode: 'YYYY-MM' (bulan) | 'YYYY' (tahun) | 'YYYY-MM..YYYY-MM' (rentang bulan). opsi.bulan = cara lama (bulan). */
   function report(D, opsi) {
-    opsi = opsi || {}; var S = opsi.S || {}, bln = opsi.bulan || (opsi.today || '').slice(0, 7);
+    opsi = opsi || {}; var S = opsi.S || {}, today = opsi.today || '', kode = str(opsi.periode) || str(opsi.bulan) || today.slice(0, 7);
+    var per = rentangPeriode(kode, today), jenis = jenisPeriode(per.kode), bulanList = daftarBulan(per.dari.slice(0, 7), per.sampai.slice(0, 7)), set = {};
+    if (!bulanList.length) { per = rentangPeriode(today.slice(0, 7), today); jenis = 'bulan'; bulanList = [per.kode]; }
+    bulanList.forEach(function (b) { set[b] = 1; });
+    var bln = bulanList[bulanList.length - 1], nB = bulanList.length;
     var semua = (D.Pesanan || []).map(function (p) { var i = infoPesanan(p, S); i.p = p; return i; }).filter(function (i) { return !opsi.tab || i.tab === opsi.tab; });
-    var diTrip = semua.filter(function (i) { return i.bulan === bln; }), diPesan = semua.filter(function (i) { return i.tglPesan.slice(0, 7) === bln; });
+    var diTrip = semua.filter(function (i) { return set[i.bulan]; }), diPesan = semua.filter(function (i) { return set[i.tglPesan.slice(0, 7)]; });
     var dasar = opsi.basis === 'pesan' ? diPesan : diTrip, tren = [];
-    for (var k = -11; k <= 0; k++) {
-      var b = geserBulan(bln, k), t = semua.filter(function (i) { return i.bulan === b; }), ps = semua.filter(function (i) { return i.tglPesan.slice(0, 7) === b; });
+    var trenBulan = jenis === 'bulan' ? daftarBulan(geserBulan(bln, -11), bln) : bulanList;
+    trenBulan.forEach(function (b) {
+      var t = semua.filter(function (i) { return i.bulan === b; }), ps = semua.filter(function (i) { return i.tglPesan.slice(0, 7) === b; });
       tren.push({ bulan: b, pax: jumlah(t, function (i) { return i.pax; }), trip: t.length, pesan: ps.length, penjualan: jumlah(t, function (i) { return i.total; }) });
+    });
+    var perHari = [], perBulan = [];
+    if (jenis === 'bulan') {
+      var hariBln = new Date(Date.UTC(+bln.slice(0, 4), +bln.slice(5, 7), 0)).getUTCDate();
+      for (var h = 1; h <= hariBln; h++) perHari.push({ hari: h, n: 0, pax: 0 });
+      diPesan.forEach(function (i) { var x = perHari[Number(i.tglPesan.slice(8, 10)) - 1]; if (x) { x.n++; x.pax += i.pax; } });
+    } else {
+      var ix = {}; bulanList.forEach(function (b) { var x = { bulan: b, n: 0, pax: 0 }; ix[b] = x; perBulan.push(x); });
+      diPesan.forEach(function (i) { var x = ix[i.tglPesan.slice(0, 7)]; if (x) { x.n++; x.pax += i.pax; } });
     }
-    var hariBln = new Date(Date.UTC(+bln.slice(0, 4), +bln.slice(5, 7), 0)).getUTCDate(), perHari = [];
-    for (var h = 1; h <= hariBln; h++) perHari.push({ hari: h, n: 0, pax: 0 });
-    diPesan.forEach(function (i) { var x = perHari[Number(i.tglPesan.slice(8, 10)) - 1]; if (x) { x.n++; x.pax += i.pax; } });
     var kota = urutkan(hitungGrup(dasar, function (i) { return kotaNormal(i.p.Asal) || 'Tidak diisi'; }), function (x) { return x.pax * 1000 + x.n; }, true);
     var sumber = urutkan(hitungGrup(dasar, function (i) { var s = str(i.p.Sumber_Info); return !s || s === '-' ? 'Tidak diisi' : judulKata(s); }), function (x) { return x.n; }, true);
     var dur = urutkan(hitungGrup(dasar, function (i) { return i.durasi; }), function (x) { return x.n * 1000 + x.pax; }, true);
     var paket = urutkan(hitungGrup(dasar.filter(function (i) { return i.jenis === 'Open Trip'; }), function (i) { return str(i.p.Trip).replace(/\s+/g, ' '); }), function (x) { return x.n * 1000 + x.pax; }, true);
-    var lalu = semua.filter(function (i) { return i.bulan === geserBulan(bln, -1); }), laluPesan = semua.filter(function (i) { return i.tglPesan.slice(0, 7) === geserBulan(bln, -1); });
-    return { bulan: bln, label: labelBulan(bln), basis: opsi.basis === 'pesan' ? 'pesan' : 'trip',
+    // pembanding: bulan lalu / tahun lalu / periode sepanjang ini sebelumnya
+    var geser = jenis === 'tahun' ? 12 : nB, setLalu = {}; bulanList.forEach(function (b) { setLalu[geserBulan(b, -geser)] = 1; });
+    var lalu = semua.filter(function (i) { return setLalu[i.bulan]; }), laluPesan = semua.filter(function (i) { return setLalu[i.tglPesan.slice(0, 7)]; });
+    return { bulan: bln, periode: per, jenis: jenis, bulanList: bulanList, kode: per.kode, label: per.label, basis: opsi.basis === 'pesan' ? 'pesan' : 'trip',
+      banding: jenis === 'bulan' ? 'bulan lalu' : jenis === 'tahun' ? 'tahun lalu' : nB + ' bulan sebelumnya',
       pax: { total: jumlah(diTrip, function (i) { return i.pax; }), trip: diTrip.length, lalu: jumlah(lalu, function (i) { return i.pax; }), penjualan: jumlah(diTrip, function (i) { return i.total; }),
         perTab: urutkan(hitungGrup(diTrip, function (i) { return i.tab; }), function (x) { return x.pax; }, true) },
-      frekuensi: { total: diPesan.length, pax: jumlah(diPesan, function (i) { return i.pax; }), lalu: laluPesan.length, perHari: perHari, tanpaTanggal: semua.filter(function (i) { return !i.tglPesan; }).length },
+      frekuensi: { total: diPesan.length, pax: jumlah(diPesan, function (i) { return i.pax; }), lalu: laluPesan.length, perHari: perHari, perBulan: perBulan, tanpaTanggal: semua.filter(function (i) { return !i.tglPesan; }).length },
       kota: kota.slice(0, 10), kotaJumlah: kota.length, sumber: sumber, durasi: dur, paket: paket.slice(0, 10), tren: tren, n: dasar.length };
   }
 
@@ -1032,7 +1057,7 @@ var YX = (function () {
       out.push({ t: 'h', l: d.L_HPP || 'HARGA POKOK PENJUALAN' });
       kol.forEach(function (k) {
         var v = num((g.hpp || {})[k]); if (!v && d.nol === 'TIDAK') return;
-        var nm = lab[k] || ('*' + (POLA_KUSTOM.test(k) ? k.slice(2) : (L.kolom.filter(function (x) { return x.k === k; })[0] || { l: k }).l));
+        var nm = lab[k] || (POLA_KUSTOM.test(k) ? k.slice(2) : (L.kolom.filter(function (x) { return x.k === k; })[0] || { l: k }).l);
         out.push({ t: 'i', l: nm, a: v });
       });
       out.push({ t: 'sub', l: d.L_TOTAL || 'Total Biaya', b: g.pengeluaran });
@@ -1071,11 +1096,13 @@ var YX = (function () {
     var tabs = tabRekap(D, rows, S);
     var bagian = ['YB', 'SB'].map(function (b) { return Object.assign({ bagian: b, judul: L[b].L.JUDUL }, ringkas(rows.filter(function (r) { return r.bagian === b; }))); });
     var perTab = tabs.map(function (t) { return Object.assign({ tab: t.nama, bagian: t.bagian }, ringkas(rows.filter(function (r) { return r.tab === t.nama; }))); });
-    var thn = ambil(tahun + '-01-01', tahun + '-12-31'), bulan = [];
-    for (var m = 1; m <= 12; m++) {
-      var ym = tahun + '-' + pad(m, 2), rb = thn.filter(function (r) { return r.inf.bulan === ym; }), x = { bulan: ym, total: ringkas(rb), YB: ringkas(rb.filter(function (r) { return r.bagian === 'YB'; })), SB: ringkas(rb.filter(function (r) { return r.bagian === 'SB'; })), tab: {} };
+    var jp = jenisPeriode(per.kode), deret = jp === 'bulan' || jp === 'semua' ? daftarBulan(tahun + '-01', tahun + '-12') : daftarBulan(per.dari.slice(0, 7), per.sampai.slice(0, 7));
+    var thn = ambil(deret[0] + '-01', akhirBulan(deret[deret.length - 1])), bulan = [];
+    deret.forEach(function (ym) {
+      var rb = thn.filter(function (r) { return r.inf.bulan === ym; }), x = { bulan: ym, total: ringkas(rb), YB: ringkas(rb.filter(function (r) { return r.bagian === 'YB'; })), SB: ringkas(rb.filter(function (r) { return r.bagian === 'SB'; })), tab: {} };
       tabs.forEach(function (t) { x.tab[t.nama] = ringkas(rb.filter(function (r) { return r.tab === t.nama; })); }); bulan.push(x);
-    }
+    });
+    var deretLabel = jp === 'bulan' || jp === 'semua' ? 'Tahun ' + tahun : per.label;
     // Pemesanan (semua tab, termasuk TWS) berdasarkan tanggal trip pada periode
     var psn = (D.Pesanan || []).map(function (p) { var i = infoPesanan(p, S); i.p = p; return i; }).filter(function (i) { return dalamRentang(i.mulai, per.dari, per.sampai); });
     var kat = {}; urutkan(D.Sumber_Tab || [], function (t) { return num(t.Urutan); }).forEach(function (t) { kat[t.Nama] = { tab: t.Nama, n: 0, pax: 0, total: 0, rekap: infoTab(S, t.Nama).rekap }; });
@@ -1086,7 +1113,7 @@ var YX = (function () {
     }
     var pelanggan = top(function (i) { return i.hp || normalHeader(i.p.Nama); }, function (i) { return str(i.p.Nama) || '(tanpa nama)'; });
     var cs = top(function (i) { return normalHeader(i.p.PIC) || 'TANPA PIC'; }, function (i) { return str(i.p.PIC) || 'Tanpa PIC'; });
-    return { periode: per, tahun: tahun, draft: !!opsi.draft, rows: rows, nFinal: semua.filter(function (x) { return x.kunci; }).length, nDraft: semua.filter(function (x) { return !x.kunci; }).length,
+    return { periode: per, tahun: tahun, deretLabel: deretLabel, draft: !!opsi.draft, rows: rows, nFinal: semua.filter(function (x) { return x.kunci; }).length, nDraft: semua.filter(function (x) { return !x.kunci; }).length,
       bagian: bagian, total: ringkas(rows), perTab: perTab, bulan: bulan, kategori: Object.keys(kat).map(function (k) { return kat[k]; }), pemesanan: psn.length, paxPesan: jumlah(psn, function (i) { return i.pax; }),
       pelanggan: pelanggan.slice(0, 10), pelangganJumlah: pelanggan.length, repeat: pelanggan.filter(function (x) { return x.n > 1; }).length, cs: cs.slice(0, 10) };
   }
@@ -2546,7 +2573,7 @@ var YX = (function () {
     klaimTugas: klaimTugas, selesaikanTugas: selesaikanTugas, tugasTertunda: tugasTertunda, klaimNotif: klaimNotif, selesaikanNotif: selesaikanNotif, adaAntrian: adaAntrian, pengingatHarian: pengingatHarian,
     matriksNotif: matriksNotif, susunKolom: susunKolom, normalHeader: normalHeader, kunciKanonik: kunciKanonik,
     hitung: { indeks: indeks, infoTab: infoTab, infoPesanan: infoPesanan, statusTrip: statusTrip, durasi: durasi, ringkasKalkulasi: ringkasKalkulasi, saranItem: saranItem, tebakKolom: tebakKolom, tebakGrup: tebakGrup, kolomValid: kolomValid, kolomKustom: kolomKustom, namaKolomKustom: namaKolomKustom, labelKolom: labelKolom, kolomDenganKustom: kolomDenganKustom, kolomRekapBaris: kolomRekapBaris, kolomKustomDipakai: kolomKustomDipakai,
-      labelRekap: labelRekap, kloterPesanan: kloterPesanan, rekapUntukPesanan: rekapUntukPesanan, rekapDaftar: rekapDaftar, totalRekap: totalRekap, rentangPeriode: rentangPeriode, geserBulan: geserBulan, akhirBulan: akhirBulan, labaRugi: labaRugi,
+      labelRekap: labelRekap, kloterPesanan: kloterPesanan, rekapUntukPesanan: rekapUntukPesanan, rekapDaftar: rekapDaftar, totalRekap: totalRekap, rentangPeriode: rentangPeriode, daftarBulan: daftarBulan, jenisPeriode: jenisPeriode, geserBulan: geserBulan, akhirBulan: akhirBulan, labaRugi: labaRugi,
       setelanLaporan: setelanLaporan, hitungLR: hitungLR, barisLaporan: barisLaporan, penandaTangan: penandaTangan, dokSetelan: dokSetelan, reportMargin: reportMargin, jadwalTL: jadwalTL,
       tagihanPesanan: tagihanPesanan, tagihanDaftar: tagihanDaftar, dataInvoice: dataInvoice, saranInvoice: saranInvoice, hitungInvoice: hitungInvoice, rekeningDari: rekeningDari, syaratDari: syaratDari,
       budgetTL: budgetTL, saranBudgetTL: saranBudgetTL, tabRekap: tabRekap, varsEvent: varsEvent, payloadQontak: payloadQontak, sumberKontak: sumberKontak,
