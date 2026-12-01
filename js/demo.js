@@ -34,17 +34,36 @@
       return D;
     },
     S: function (D) { var o = {}; Object.keys(YX.PENGATURAN_DEFAULT).forEach(function (k) { o[k] = YX.PENGATURAN_DEFAULT[k][0]; }); D.Pengaturan.forEach(function (r) { o[r.Kunci] = r.Nilai; }); return o; },
-    me: function (u) { return { id: u.ID_Pengguna, nama: u.Nama, email: u.Email, peran: u.Peran, pengelola: u.Pengelola, foto: u.Foto_URL, wa: u.No_WA }; },
+    me: function (u) { var peran = YX.normalPeran(u.Peran); return { id: u.ID_Pengguna, nama: u.Nama, email: u.Email, username: u.Username || '', jabatan: u.Jabatan || '', peran: peran, pengelola: peran === 'Superadmin' ? 'YA' : 'TIDAK', foto: u.Foto_URL, wa: u.No_WA }; },
     call: async function (action, d) {
       var D = C.Store.D || this.siapkan(), H = C.hostLokal(D), me = C.Store.me;
       switch (action) {
         case 'auth.login': {
           await jeda(350);
-          var u = D.Pengguna.find(function (x) { return x.Email.toLowerCase() === String(d.email || '').trim().toLowerCase(); });
-          if (!u || u.Status !== 'Aktif' || u.Hash_PIN !== H.hash(String(d.pin || ''), u.Salt)) return YX.fail('Email atau PIN salah. Akun demo: admin@yukbanyuwangi.demo / finance@yukbanyuwangi.demo · PIN 123456');
-          u.Terakhir_Login = YX.util.nowIso(); var me2 = this.me(u);
-          var tx = new YX.Tx(H, me2); tx.log('Login', 'Sistem', u.ID_Pengguna, 'Mode Demo · ' + navigator.userAgent.split(') ')[0].split('(').pop());
-          return YX.ok({ token: 'demo.' + u.ID_Pengguna, me: me2 }, 'Selamat datang, ' + u.Nama.split(' ')[0] + '!');
+          var Sl = this.S(D); if (Sl.LOGIN_METODE === 'google') return YX.fail('Masuk dengan PIN dinonaktifkan Superadmin. Gunakan tombol "Masuk dengan Google".');
+          var idl = String(d.id || d.email || '').trim().toLowerCase();
+          var u = D.Pengguna.find(function (x) { return String(x.Email).toLowerCase() === idl || String(x.Username || '').toLowerCase() === idl; });
+          if (!u || u.Status !== 'Aktif' || u.Hash_PIN !== H.hash(String(d.pin || ''), u.Salt)) {
+            if (u) new YX.Tx(H, this.me(u)).log('Login gagal', 'Keamanan', u.ID_Pengguna, 'PIN salah (Mode Demo)');
+            return YX.fail('Username/email atau PIN salah. Akun demo: nadia (Superadmin) · laras · bagas — PIN 123456');
+          }
+          return this.suksesMasuk(D, H, u, 'PIN');
+        }
+        case 'auth.google': {
+          await jeda(500);
+          var Sg = this.S(D); if (Sg.LOGIN_METODE === 'pin') return YX.fail('Masuk dengan Google dinonaktifkan Superadmin. Gunakan username & PIN.');
+          var em = String(d.credential || '').replace(/^demo:/, '').toLowerCase();
+          var ug = D.Pengguna.find(function (x) { return String(x.Email).toLowerCase() === em; });
+          if (!ug || ug.Status !== 'Aktif') return YX.fail('Akun Google ' + em + ' belum terdaftar atau nonaktif. Minta Superadmin mendaftarkan email ini.');
+          return this.suksesMasuk(D, H, ug, 'Google (' + em + ', simulasi)');
+        }
+        case 'log.baca': {
+          var rows = (D.Log_Aktivitas || []).filter(function (r) {
+            var t = String(r.Waktu || '').slice(0, 10);
+            if (d.dari && t < d.dari) return false; if (d.sampai && t > d.sampai) return false; if (d.kategori && r.Kategori !== d.kategori) return false;
+            if (d.id && r.ID_Pengguna !== d.id && !(d.nama && !r.ID_Pengguna && r.Pengguna === d.nama)) return false; return true;
+          });
+          return YX.ok({ rows: rows.slice(-3000), total: rows.length, terpotong: rows.length > 3000 });
         }
         case 'boot': return YX.ok({ D: D, S: this.S(D), ver: 'demo', src: 'demo', info: { waSiap: true, emailSisa: 100, demo: true, rahasia: this.rahasia(), penyedia: this.S(D).WA_PENYEDIA, sumberOk: true, sumberNama: 'Dummy Database Pemesanan YukX (contoh)', integrasi: this.integrasi(), kalender: { id: '' } } });
         case 'ping': return YX.ok({ ver: 'demo', src: 'demo' });
@@ -114,7 +133,7 @@
         case 'wa.tes': { await jeda(400); var Sw = this.S(D), pw = Sw.WA_PENYEDIA || 'fonnte', tw = (YX.util.parseJson(Sw.WA_TEMPLATE, {}) || {})[d.event || 'BLAST'] || {};
           if (pw !== 'fonnte' && !(pw === 'qontak' ? tw.id : tw.nama)) return YX.fail('Template untuk "' + ((YX.NOTIF_EVENTS[d.event] || {}).label || 'Blast') + '" belum dipasang di tabel template.');
           return YX.ok(null, pw === 'fonnte' ? 'Pesan tes terkirim ke ' + d.nomor + ' (simulasi Fonnte).' : 'Template "' + (tw.nama || tw.id) + '" terkirim ke ' + d.nomor + ' lewat ' + (pw === 'meta' ? 'Meta Cloud API' : 'Qontak') + ' (simulasi).'); }
-        case 'login.info': return YX.ok({ S: this.S(D), v: YX.VERSI });
+        case 'login.info': { var Si = this.S(D); return YX.ok({ S: Si, v: YX.VERSI, metode: Si.LOGIN_METODE || 'keduanya', google: Si.LOGIN_METODE !== 'pin' ? { clientId: 'demo' } : null }); }
         case 'wa.statusApi': { await jeda(450); var Ss = this.S(D);
           if (Ss.WA_PENYEDIA === 'meta') return YX.ok({ nomor: '+62 812-1111-0001', nama: 'YukBanyuwangi', kualitas: 'GREEN' }, 'Terhubung · YukBanyuwangi · +62 812-1111-0001 · kualitas GREEN (simulasi)');
           if (Ss.WA_PENYEDIA === 'qontak') return YX.ok({ kanal: [{ id: 'a1b2c3d4-demo-0001', nama: '6281211110001 · YukBanyuwangi', status: 'aktif' }, { id: 'a1b2c3d4-demo-0002', nama: '6281211110002 · CS Trip', status: 'aktif' }] }, 'Terhubung · 2 nomor WhatsApp di Qontak (simulasi)');
@@ -128,21 +147,29 @@
           return YX.ok(null, 'Terhubung ke Qontak CRM · ' + String(Sq.QONTAK_URL_KONTAK || '').replace(/^https:\/\//, '') + ' (simulasi)'); }
         case 'email.tes': await jeda(400); return YX.ok(null, 'Email tes terkirim ke ' + d.email + ' (simulasi).');
         case 'rahasia.simpan': { await jeda(250); var rh = C.LS.get('yb:demo:rahasia', {}) || {}, hapus = d.nilai === '__HAPUS__';
-          if (!/^(FONNTE_TOKEN|META_TOKEN|MEKARI_CLIENT_ID|MEKARI_CLIENT_SECRET)$/.test(d.kunci || 'FONNTE_TOKEN')) return YX.fail('Kunci rahasia tidak diizinkan.');
-          rh[d.kunci || 'FONNTE_TOKEN'] = hapus ? '' : String(d.nilai || '').slice(0, 4) + '••••••'; C.LS.set('yb:demo:rahasia', rh);
+          if (!/^(FONNTE_TOKEN|META_TOKEN|MEKARI_CLIENT_ID|MEKARI_CLIENT_SECRET|GOOGLE_CLIENT_ID)$/.test(d.kunci || 'FONNTE_TOKEN')) return YX.fail('Kunci rahasia tidak diizinkan.');
+          if (!C.Store.isSuper()) return YX.fail('Hanya Superadmin yang boleh melakukan ini.');
+          if (d.kunci === 'GOOGLE_CLIENT_ID' && !hapus && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(String(d.nilai || '').trim())) return YX.fail('Client ID harus berbentuk 123456789-xxxx.apps.googleusercontent.com');
+          rh[d.kunci || 'FONNTE_TOKEN'] = hapus ? '' : d.kunci === 'GOOGLE_CLIENT_ID' ? String(d.nilai).trim() : String(d.nilai || '').slice(0, 4) + '••••••'; C.LS.set('yb:demo:rahasia', rh);
           return YX.ok({ ada: !hapus, samar: rh[d.kunci || 'FONNTE_TOKEN'] }, hapus ? 'Kunci dihapus (demo).' : 'Kunci tersimpan (demo: hanya versi tersamar yang diingat).'); }
         case 'aset.unggah': case 'bukti.unggah': await jeda(300); return YX.ok({ url: 'data:' + d.file.mime + ';base64,' + d.file.b64 }, 'Gambar tersimpan.');
         case 'sistem.status': return YX.ok(this.integrasi());
         case 'verifikasi.publik': return YX.hitung.verifikasiPublik(D, d.k);
         case 'demo.reset': C.LS.del('yb:demo:db'); var Dn = this.siapkan(true); C.Store.D = Dn; return YX.ok({ D: Dn }, 'Data demo dikembalikan seperti semula.');
-        case 'auth.keluar': return YX.ok(null, 'Sampai jumpa!');
+        case 'auth.keluar': { if (me) { new YX.Tx(H, me).log('Keluar', 'Keamanan', me.id, 'Keluar dari aplikasi'); C.Store.simpanCache(); } return YX.ok(null, 'Sampai jumpa!'); }
         default:
           if (YX.ROUTES[action]) { var r = YX.jalankan(H, me, action, d); C.Store.simpanCache(); return r; }
           return YX.fail('Aksi ' + action + ' tidak tersedia di Mode Demo.');
       }
     },
+    suksesMasuk: function (D, H, u, cara) {
+      u.Terakhir_Login = YX.util.nowIso(); var me2 = this.me(u);
+      new YX.Tx(H, me2).log('Login', 'Keamanan', u.ID_Pengguna, 'Masuk dengan ' + cara + ' · Mode Demo · ' + navigator.userAgent.split(') ')[0].split('(').pop());
+      C.Store.simpanCache();
+      return YX.ok({ token: 'demo.' + u.ID_Pengguna, me: me2 }, 'Selamat datang, ' + u.Nama.split(' ')[0] + '!');
+    },
     gabung: function (res, h) { Object.keys(h.changes || {}).forEach(function (t) { res.changes[t] = (res.changes[t] || []).concat(h.changes[t]); }); },
-    rahasia: function () { var rh = C.LS.get('yb:demo:rahasia', {}) || {}, o = {}; ['FONNTE_TOKEN', 'META_TOKEN', 'MEKARI_CLIENT_ID', 'MEKARI_CLIENT_SECRET'].forEach(function (k) { o[k] = { ada: k === 'FONNTE_TOKEN' ? rh[k] !== '' : !!rh[k], samar: rh[k] == null && k === 'FONNTE_TOKEN' ? 'demo••••••' : rh[k] || '' }; }); return o; },
+    rahasia: function () { var rh = C.LS.get('yb:demo:rahasia', {}) || {}, o = {}; ['FONNTE_TOKEN', 'META_TOKEN', 'MEKARI_CLIENT_ID', 'MEKARI_CLIENT_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) { o[k] = { ada: k === 'FONNTE_TOKEN' ? rh[k] !== '' : !!rh[k], samar: rh[k] == null && k === 'FONNTE_TOKEN' ? 'demo••••••' : rh[k] || '' }; }); return o; },
     integrasi: function () {
       return { sumber: { ok: true, info: '"Dummy Database Pemesanan YukX" · simulasi' }, rekap: { ok: true, info: '"Dummy Rekapitulasi Trip" · simulasi' }, sheets: { ok: true, info: 'Mode Demo — data di perangkat ini' }, drive: { ok: true, info: 'Simulasi folder Manifest & Invoice' }, calendar: { ok: true, info: 'Simulasi kalender "YukBanyuwangi Trips"' },
         gmail: { ok: true, info: 'Kuota simulasi 100/hari' }, wa: { ok: true, info: ({ fonnte: 'Fonnte', meta: 'Meta Cloud API', qontak: 'Qontak' })[this.S(C.Store.D || { Pengaturan: [] }).WA_PENYEDIA] + ' · simulasi' },

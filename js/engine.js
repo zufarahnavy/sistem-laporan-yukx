@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- *  YukBanyuwangi — LOGIKA.gs  ·  Mesin Logika Bisnis Bersama  ·  v2.1.0
+ *  YukBanyuwangi — LOGIKA.gs  ·  Mesin Logika Bisnis Bersama  ·  v2.2.0
  * ============================================================================
  *  Berkas ini dipakai di DUA tempat TANPA perubahan:
  *    1) Backend Google Apps Script  → Logika.gs
@@ -22,7 +22,7 @@
 var YX = (function () {
   'use strict';
 
-  var VERSI = '2.1.1';
+  var VERSI = '2.2.0';
   var TZ_MENIT = 420; // WIB (UTC+7)
 
   // ==========================================================================
@@ -33,7 +33,7 @@ var YX = (function () {
     Pesanan: { key: 'ID_Pesanan', prefix: 'PSN', pendek: true, virtual: true, cols: ['ID_Pesanan', 'Tab', 'Baris', 'No', 'Nama', 'PIC', 'No_HP', 'Pax', 'Trip', 'Tgl_Mulai', 'Tgl_Selesai', 'Asal', 'Sumber_Info', 'Email', 'Instagram', 'Penjemputan', 'Lokasi_Drop', 'Harga', 'Total', 'DP', 'Sisa', 'Setoran', 'Link_Bukti_TF', 'Link_Itinerary', 'Link_Kalkulasi', 'Tgl_Pesan', 'Checklist', 'Lain', 'Rumus', 'H'] },
     Sumber_Tab: { key: 'Nama', prefix: '', virtual: true, cols: ['Nama', 'Urutan', 'Header', 'Kolom', 'Jumlah', 'Ada_ID', 'Ada_Tgl_Pesan'] },
     // ---- tabel aplikasi
-    Pengguna: { key: 'ID_Pengguna', prefix: 'USR', cols: ['ID_Pengguna', 'Nama', 'Email', 'Peran', 'Pengelola', 'Hash_PIN', 'Salt', 'Status', 'No_WA', 'Foto_URL', 'Terakhir_Login', 'Dibuat'] },
+    Pengguna: { key: 'ID_Pengguna', prefix: 'USR', cols: ['ID_Pengguna', 'Nama', 'Email', 'Peran', 'Pengelola', 'Hash_PIN', 'Salt', 'Status', 'No_WA', 'Foto_URL', 'Terakhir_Login', 'Dibuat', 'Username', 'Jabatan', 'TTD_URL', 'Cap_URL'] },
     Tim_Lapang: { key: 'ID_TL', prefix: 'TL', cols: ['ID_TL', 'Nama', 'Peran', 'No_HP', 'Email', 'Status', 'Catatan', 'Dibuat'] },
     Kalkulasi: { key: 'ID_Pesanan', prefix: '', cols: ['ID_Pesanan', 'Sumber', 'Link_CS', 'Pax', 'Paket', 'Catatan', 'Dibuat_Oleh', 'Diperbarui'] },
     Kalkulasi_Item: { key: 'ID_Item', prefix: 'KLI', acak: true, cols: ['ID_Item', 'ID_Pesanan', 'Uraian', 'Tetap', 'Per_Pax', 'Budget', 'Terima_TL', 'Ke_TL', 'Grup', 'Kolom', 'Asal', 'Urutan'] },
@@ -42,13 +42,16 @@ var YX = (function () {
     Budget_TL: { key: 'ID_Pesanan', prefix: '', cols: ['ID_Pesanan', 'Pax', 'Item', 'Catatan', 'Asal', 'Dibuat_Oleh', 'Diperbarui'] },
     Manifest: { key: 'ID_Pesanan', prefix: '', cols: ['ID_Pesanan', 'PIC_Kantor', 'TL', 'Durasi', 'Data_Tamu', 'Checklist', 'Catatan', 'Itinerary', 'Peserta', 'Tampil_Budget', 'Status', 'Versi', 'Link_PDF', 'File_ID', 'Diterbitkan', 'Diundang', 'Dibuat_Oleh', 'Diperbarui'] },
     Kalender_Event: { key: 'ID_Pesanan', prefix: '', cols: ['ID_Pesanan', 'Event_ID', 'Hash', 'Lampiran', 'Tamu', 'Status', 'Pesan', 'Diperbarui'] },
+    // Rekap per kloter (v2.2): satu baris = jenis trip + tanggal berangkat yang sama di satu tab. Tabel "Rekap" lama (per pesanan) disimpan sebagai arsip.
+    Rekap_Kloter: { key: 'ID_Kloter', prefix: 'KL', cols: ['ID_Kloter', 'Tab', 'Trip', 'Tgl_Mulai', 'Bagian', 'Kode_Trip', 'Kapal', 'Manual', 'Status', 'Catatan', 'Final_Oleh', 'Tgl_Final', 'Snapshot', 'Penjualan_Final', 'Pengeluaran_Final', 'Laba_Final', 'Riwayat', 'Diperbarui'] },
+    Laporan_Periode: { key: 'Periode', prefix: '', cols: ['Periode', 'Insentif_Persen', 'Tax_Persen', 'Dividen_Persen', 'Ditahan_Persen', 'Direktur', 'Finance', 'Kota', 'Tanggal_TTD', 'Catatan', 'Diperbarui_Oleh', 'Diperbarui'] },
     Rekap: { key: 'ID_Pesanan', prefix: '', cols: ['ID_Pesanan', 'Bagian', 'Kode_Trip', 'Kapal', 'Tambahan', 'Status', 'Catatan', 'Diajukan_Oleh', 'Tgl_Ajukan', 'Dikunci_Oleh', 'Tgl_Kunci', 'Snapshot', 'Penjualan_Final', 'Pengeluaran_Final', 'Laba_Final', 'Riwayat', 'Diperbarui'] },
     Pembayaran: { key: 'ID_Bayar', prefix: 'BYR', cols: ['ID_Bayar', 'ID_Pesanan', 'Tanggal', 'Nominal', 'Jenis', 'Metode', 'Link_Bukti', 'Catatan', 'Dicatat_Oleh', 'Dibuat'] },
     Tagihan: { key: 'ID_Pesanan', prefix: '', cols: ['ID_Pesanan', 'Status_Manual', 'Jatuh_Tempo', 'Catatan', 'Terakhir_Diingatkan', 'Jumlah_Pengingat', 'Oleh', 'Diperbarui'] },
-    Invoice: { key: 'ID_Invoice', prefix: 'INV', cols: ['ID_Invoice', 'ID_Pesanan', 'No_Invoice', 'Customer_ID', 'Urutan', 'Judul', 'Tanggal', 'Bill_To', 'Item', 'Disc', 'DP', 'Note_Judul', 'Note_Isi', 'Status', 'Link_PDF', 'File_ID', 'Kode_Verifikasi', 'Dibuat_Oleh', 'Dibuat', 'Diperbarui'] },
+    Invoice: { key: 'ID_Invoice', prefix: 'INV', cols: ['ID_Invoice', 'ID_Pesanan', 'No_Invoice', 'Customer_ID', 'Urutan', 'Judul', 'Tanggal', 'Bill_To', 'Item', 'Disc', 'DP', 'Note_Judul', 'Note_Isi', 'Status', 'Link_PDF', 'File_ID', 'Kode_Verifikasi', 'Dibuat_Oleh', 'Dibuat', 'Diperbarui', 'Label_TTD', 'Penanda_Tangan'] },
     Biaya_Operasional: { key: 'ID_Biaya', prefix: 'OPS', cols: ['ID_Biaya', 'Bulan', 'Tanggal', 'Kategori', 'Uraian', 'Nominal', 'Catatan', 'Dibuat_Oleh', 'Dibuat'] },
     Pengaturan: { key: 'Kunci', prefix: '', cols: ['Kunci', 'Nilai', 'Keterangan'] },
-    Log_Aktivitas: { key: 'ID_Log', prefix: 'LOG', acak: true, cols: ['ID_Log', 'Waktu', 'Pengguna', 'Peran', 'Aksi', 'Kategori', 'Objek', 'Detail'] },
+    Log_Aktivitas: { key: 'ID_Log', prefix: 'LOG', acak: true, cols: ['ID_Log', 'Waktu', 'Pengguna', 'Peran', 'Aksi', 'Kategori', 'Objek', 'Detail', 'ID_Pengguna'] },
     Antrean_Tugas: { key: 'ID_Tugas', prefix: 'TGS', acak: true, cols: ['ID_Tugas', 'Jenis', 'Ref', 'Payload', 'Status', 'Percobaan', 'Hasil', 'Dibuat', 'Selesai'] },
     AntrianNotif: { key: 'AntrianID', prefix: 'ANT', acak: true, cols: ['AntrianID', 'Kanal', 'Tujuan', 'NamaPenerima', 'Subjek', 'Pesan', 'Lampiran', 'Event', 'RefID', 'BlastID', 'Status', 'Percobaan', 'Respon', 'DibuatPada', 'DikirimPada', 'Param'] },
     BlastWA: { key: 'BlastID', prefix: 'BLW', cols: ['BlastID', 'Judul', 'Pesan', 'Sasaran', 'Total', 'Terkirim', 'Gagal', 'UkuranBatch', 'JedaDetik', 'Status', 'DibuatOleh', 'Tanggal', 'SelesaiPada'] },
@@ -66,8 +69,11 @@ var YX = (function () {
   // Kolom yang harus tetap teks (nomor HP/identitas tidak boleh jadi angka)
   var TEKS_WAJIB = ['No_WA', 'No_HP', 'NoWA', 'JedaDetik', 'No_Invoice', 'Customer_ID'];
 
-  var PERAN = { ADMIN: 'Admin', FINANCE: 'Finance' };
-  var ADM = ['Admin'], FIN = ['Finance'], SEMUA = ['Admin', 'Finance'];
+  // v2.2: tidak ada lagi pemisahan Operasional/Finance. Superadmin & Admin punya hak kerja yang sama;
+  // Superadmin saja yang mengelola pengguna, metode masuk, sandi (PIN), dan batas jumlah akun.
+  var PERAN = { SUPER: 'Superadmin', ADMIN: 'Admin' };
+  var SEMUA = ['Superadmin', 'Admin'], ADM = SEMUA, SUPER = ['Superadmin'];
+  function normalPeran(p) { return p === 'Superadmin' ? 'Superadmin' : 'Admin'; }       // data lama "Finance" → Admin
 
   // --------------------------------------------------------------------------
   // Peta kolom spreadsheet klien → kolom kanonik (header dinormalkan: huruf besar,
@@ -119,6 +125,28 @@ var YX = (function () {
     YB: { JUDUL: 'YUKBANYUWANGI', NO: 'NO', KODE: 'KODE TRIP', QTY: 'QTY', PIC: 'PIC', PRICE: 'PRICE', PENJUALAN: 'PENJUALAN', HPP: 'HPP', PENGELUARAN: 'PENGELUARAN', LABA: 'LABA KOTOR PJ', MARGIN_A: 'Margin Per Trip', MARGIN_B: 'Realisasi', RATAAN_A: 'RATAAN', RATAAN_B: 'MARGIN' },
     SB: { JUDUL: 'SUNRISE BOAT', NO: 'NO', KODE: 'KET', QTY: 'pax', PIC: 'SB', PRICE: 'Price', PENJUALAN: 'PENJUALAN', HPP: '', PENGELUARAN: 'PENGELUARAN', LABA: 'MARGIN', MARGIN_A: 'MARGIN', MARGIN_B: 'REALISASI', RATAAN_A: 'RATAAN', RATAAN_B: 'MARGIN' }
   };
+  // Label baris HPP di Laporan Penjualan (mengikuti contoh laporan klien — bisa diubah Admin di Pengaturan → Dokumen)
+  var LAP_LABEL_DEFAULT = {
+    YB: { KEND: '*Kendaraan', BBM: '*BBM', HOTEL: '*Hotel & Akomodasi', KONSUM: '*Konsumsi', KARCIS: '*Karcis Lokasi Wisata', KAPAL: '*Kapal', TLGUIDE: '*TL & Guide', LL: '*Biaya Lain - Lain', SERVICE: '*Service', INSENTIF: '*Insentif' },
+    SB: { KAPTEN: 'Kapten', BBMOLI: 'BBM dan Oli', KORLAP: 'Korlap', KONSUMSB: 'Konsumsi + Air Mineral', ASURANSI: 'Asuransi', GUIDE: 'Guide', GWD: 'GWD', TIKET: 'Tiket', ALAT: 'Perawatan Alat', LAIN: 'Lain-lain' }
+  };
+  var LR_LABEL_DEFAULT = { PENJUALAN: 'PENJUALAN', YB: '*Yukbanyuwangi', SB: '*Sunrise boat', TOTAL: 'Total', HPP: 'BIAYA OPERASIONAL', LABA_KOTOR: 'LABA KOTOR BERJALAN', OPS: 'BIAYA OPERASIONAL',
+    OPS_BARIS: 'Operasional {periode}', INSENTIF: 'Insentif Bulanan {persen}', TAX: 'Tax ({persen})', EAIT: 'Earning After Interest and Tax', DIVIDEN: 'Dividen {persen}', DITAHAN: 'Laba Ditahan Untuk Kas {persen}',
+    DIKETAHUI: 'Diketahui Oleh', JAB_KIRI: 'DIREKTUR', JAB_KANAN: 'FINANCE' };
+  /** Pengaturan kop & tata letak per dokumen. String kosong = ikut kop umum / Pengaturan aplikasi. */
+  var DOK_JENIS = { invoice: 'Invoice', manifest: 'Manifest', rekap: 'Rekapitulasi', penjualan: 'Laporan Penjualan', labarugi: 'Laba Rugi', report: 'Report & Analitik' };
+  var DOK_DEFAULT = {
+    kop: { nama: '', merek: '', alamat: '', telp: '', email: '', web: '', logo: '', posisi: 'kiri', garis: 'YA', warna: '' },
+    invoice: { nama: '', merek: '', alamat: '', telp: '', web: '', logo: '' },
+    manifest: { nama: '', logo: '' },
+    rekap: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'REKAPITULASI TRIP', kertas: 'A4', arah: 'lanskap', huruf: '100', warna: '', catatan: 'YA', kaki: '' },
+    penjualan: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'LAPORAN PENJUALAN', kertas: 'A4', arah: 'potret', huruf: '100', warna: '', nol: 'YA', kaki: '',
+      L_PENJUALAN: 'PENJUALAN', L_HPP: 'HARGA POKOK PENJUALAN', L_TOTAL: 'Total Biaya', L_LABA: 'Laba Bulan Berjalan', label: { YB: {}, SB: {} } },
+    labarugi: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'LAPORAN LABA RUGI', kertas: 'A4', arah: 'potret', huruf: '100', warna: '', kaki: '', ttd: 'YA', label: {} },
+    report: { tampilKop: 'YA', nama: '', logo: '', posisi: '', judul: 'LAPORAN ANALITIK', kertas: 'A4', arah: 'potret', huruf: '100', warna: '', kaki: '' }
+  };
+  var KERTAS = { A4: [595.28, 841.89], F4: [609.45, 935.43], Letter: [612, 792] };
+
   // Kolom default untuk item kalkulasi (dipakai bila belum ada pilihan yang diingat)
   var KATA_KOLOM = {
     YB: [[/\b(BUS|JEEP|HIACE|ELF|MOBIL|KENDARAAN|INNOVA|AVANZA|TRAVEL|MINIBUS|TRANSPORT)\b/, 'KEND'], [/\b(HOTEL|PENGINAPAN|HOMESTAY|VILLA|RESORT|GLAMPING|COTTAGE)\b/, 'HOTEL'],
@@ -172,7 +200,10 @@ var YX = (function () {
     LOGIN_KARTU_SUB: ['Masuk untuk mengelola pesanan, manifest, dan laporan trip.', 'Kalimat di bawah judul kartu masuk'],
     LOGIN_TAUTAN_LABEL: ['Kembali ke situs', 'Teks tautan di pojok slide'],
     LOGIN_TAUTAN_URL: ['', 'URL tautan (kosong = website perusahaan, atau disembunyikan)'],
-    LOGIN_BANTUAN: ['Belum punya akun atau lupa PIN? Hubungi Admin pengelola.', 'Teks bantuan di bawah tombol Masuk'],
+    LOGIN_BANTUAN: ['Belum punya akun atau lupa PIN? Hubungi Superadmin.', 'Teks bantuan di bawah tombol Masuk'],
+    // Metode masuk & akun (khusus Superadmin)
+    LOGIN_METODE: ['keduanya', 'Metode masuk: keduanya | google | pin (username + PIN)'],
+    AKUN_MAKS: ['5', 'Jumlah maksimal akun aktif (Superadmin + Admin)'],
     // Perusahaan (kop invoice & dokumen)
     PT_NAMA: ['PT YUKBANYUWANGI TOUR ORGANIZER', 'Nama badan usaha'],
     PT_MEREK: ['YUKBANYUWANGI', 'Nama merek (baris kedua kop)'],
@@ -194,7 +225,8 @@ var YX = (function () {
     INV_SYARAT: [JSON.stringify(SYARAT_DEFAULT), 'JSON syarat & ketentuan ({tglTrip} = tanggal hari pertama trip)'],
     INV_TTD_URL: ['', 'Gambar tanda tangan (diunggah Admin)'],
     INV_CAP_URL: ['', 'Gambar cap/stempel (diunggah Admin)'],
-    INV_TTD_LABEL: ['Finance', 'Label di bawah tanda tangan'],
+    INV_TTD_LABEL: ['Finance', 'Label penanda tangan bawaan (bila jabatan admin penerbit kosong)'],
+    INV_TTD_NAMA: ['TIDAK', 'Tampilkan nama Admin penerbit di bawah jabatan pada invoice (YA/TIDAK)'],
     INV_SISA_LABEL: ['SISA PEMBAYARAN', 'Label baris sisa pembayaran'],
     INV_BARIS: ['15', 'Jumlah baris tabel (model: 15)'],
     INV_QR: ['TIDAK', 'YA = tampilkan QR verifikasi kecil'],
@@ -221,8 +253,15 @@ var YX = (function () {
     SUMBER_SEMBUNYIKAN_ID: ['YA', 'YA = kolom ID SISTEM disembunyikan di sheet klien'],
     SUMBER_TAB: ['', 'JSON pengaturan per tab (bagian rekap & jenis trip)'],
     SUMBER_JEDA: ['4', 'Interval cek perubahan sheet (detik)'],
-    // Akses & tagihan
-    AKSES_MENU: [JSON.stringify({ report: ['Admin', 'Finance'], labarugi: ['Admin', 'Finance'], tagihan: ['Admin', 'Finance'] }), 'JSON peran yang boleh membuka menu'],
+    // Dokumen (kop & tata letak per dokumen) + laporan laba rugi
+    DOK: ['', 'JSON kop & tata letak per dokumen (kosong = bawaan)'],
+    LR_INSENTIF: ['5', 'Persen insentif bulanan bawaan (dari laba kotor berjalan)'],
+    LR_TAX: ['11', 'Persen tax bawaan (dari laba kotor berjalan)'],
+    LR_DIVIDEN: ['30', 'Persen dividen bawaan (dari EAIT)'],
+    LR_DITAHAN: ['70', 'Persen laba ditahan untuk kas bawaan (dari EAIT)'],
+    LR_DIREKTUR: ['', 'Nama Direktur bawaan (tanda tangan laba rugi)'],
+    LR_FINANCE: ['', 'Nama Finance bawaan (tanda tangan laba rugi)'],
+    // Tagihan
     TAGIHAN_OTOMATIS: ['TIDAK', 'YA = pengingat sisa tagihan terkirim otomatis'],
     TAGIHAN_H: ['7,3,1', 'Kirim pengingat H-berapa sebelum trip'],
     // Lain
@@ -257,7 +296,8 @@ var YX = (function () {
   // Kunci yang boleh diubah lewat menu Pengaturan (allowlist)
   var DIATUR_MENU_WA = ['WA_BATCH_DEFAULT', 'WA_JEDA_DETIK', 'WA_DETEKSI_OTOMATIS', 'CRM_SYNC_MENIT', 'EMAIL_NAMA_PENGIRIM'];
   var PENGATURAN_BOLEH = Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return k.indexOf('NOTIF_') !== 0 && DIATUR_MENU_WA.indexOf(k) < 0; });
-  var MENU_DIATUR = { report: 'Report & Analitik', labarugi: 'Laba Rugi', tagihan: 'Tagihan' };
+  var SETELAN_SUPER = ['LOGIN_METODE', 'AKUN_MAKS'];                       // hanya boleh diubah Superadmin
+  var MENU_DIATUR = {};                                                      // v2.2: semua menu terbuka untuk Superadmin & Admin
 
   // ==========================================================================
   // 2. REGISTRY NOTIFIKASI (pelanggan, Tim Lapang, tim internal)
@@ -273,9 +313,7 @@ var YX = (function () {
       pesan: 'Terima kasih {nama}! 🎉\nPembayaran *{trip}* ({tglTrip}) sudah *LUNAS*. Sampai jumpa di Banyuwangi.\n\n— {perusahaan}' },
     TL_MANIFEST: { label: 'Manifest dikirim ke Tim Lapang', target: 'Tim Lapang', wa: true, email: true, subjek: 'Manifest {tamu} — {tglTrip}',
       pesan: 'Halo {nama},\nAnda bertugas untuk *{tamu}* — {trip} ({tglTrip}), {pax} pax.\nManifest: {link}\nUndangan Google Calendar sudah dikirim ke email Anda.\n\n— {perusahaan}' },
-    TIM_REKAP_SIAP: { label: 'Tim: rekap siap dicek Finance', target: 'Finance', wa: true, email: true, subjek: 'Rekap {tamu} siap dicek',
-      pesan: '🧾 Rekap *{tamu}* — {trip} ({tglTrip}) ditandai siap dicek oleh {oleh}.\nPenjualan {penjualan} · Pengeluaran {pengeluaran} · Margin {margin}{lebih}\nSilakan cek & kunci margin di menu Rekapitulasi.' },
-    TIM_REKAP_DIKUNCI: { label: 'Tim: margin dikunci / dibuka', target: 'Admin', wa: true, email: false, subjek: 'Rekap {tamu} {keputusan}',
+    TIM_REKAP_DIKUNCI: { label: 'Tim: rekap difinalisasi / dibuka', target: 'Admin lain', wa: true, email: false, subjek: 'Rekap {tamu} {keputusan}',
       pesan: '🔒 Rekap *{tamu}* — {trip} *{keputusan}* oleh {oleh}.\n{catatan}' }
   };
 
@@ -468,7 +506,7 @@ var YX = (function () {
   Tx.prototype.now = function () { return nowIso(this.H); };
   Tx.prototype.today = function () { return hariIni(this.H); };
   Tx.prototype.log = function (aksi, kategori, objek, detail) {
-    this.insert('Log_Aktivitas', { Waktu: this.now(), Pengguna: this.user.nama, Peran: this.user.peran, Aksi: aksi, Kategori: kategori || 'Sistem', Objek: objek || '', Detail: typeof detail === 'string' ? detail : JSON.stringify(detail || '') });
+    this.insert('Log_Aktivitas', { Waktu: this.now(), Pengguna: this.user.nama, Peran: this.user.peran, Aksi: aksi, Kategori: kategori || 'Sistem', Objek: objek || '', Detail: typeof detail === 'string' ? detail : JSON.stringify(detail || ''), ID_Pengguna: this.user.id || '' });
   };
   Tx.prototype.job = function (jenis, ref, payload, setelah) {
     var p = payload || {}; if (setelah && setelah.length) p.setelah = setelah;
@@ -490,12 +528,15 @@ var YX = (function () {
   // 5. HITUNGAN MURNI (dipakai server & tampilan) — input D = {Tabel: [..]}
   // ==========================================================================
   function aturTab(S) { return parseJson(S && S.SUMBER_TAB, {}) || {}; }
-  /** Bagian rekap (YB/SB) & jenis trip (Private/Open Trip) per tab — bisa diatur Admin. */
+  /** Bagian rekap (YB/SB), jenis trip (Private/Open Trip) & ikut rekap/laba rugi per tab — bisa diatur Admin.
+   *  rekap=false (bawaan untuk TWS): tab tetap tampil di menu operasional, tetapi tidak masuk Rekapitulasi,
+   *  Laporan Penjualan, Laba Rugi, maupun margin di Report — hanya catatan operasional. */
   function infoTab(S, nama) {
     var m = aturTab(S)[nama] || {}, N = normalHeader(nama);
     return {
       bagian: m.bagian === 'SB' || m.bagian === 'YB' ? m.bagian : (/(^|\s)SB(\s|$)|SUNRISE|BOAT/.test(N) ? 'SB' : 'YB'),
       jenis: m.jenis === 'Private' || m.jenis === 'Open Trip' ? m.jenis : (/PRIVATE|(^|\s)PT(\s|$)/.test(N) ? 'Private' : 'Open Trip'),
+      rekap: m.rekap === true || m.rekap === 'YA' ? true : m.rekap === false || m.rekap === 'TIDAK' ? false : !/(^|\s)TWS(\s|$)|WATER ?SPORT/.test(N),
       aktif: m.aktif !== false
     };
   }
@@ -529,7 +570,7 @@ var YX = (function () {
       psn: peta(D.Pesanan || [], 'ID_Pesanan'), tab: peta(D.Sumber_Tab || [], 'Nama'), kal: peta(D.Kalkulasi || [], 'ID_Pesanan'), itemPer: kelompok(D.Kalkulasi_Item || [], 'ID_Pesanan'),
       mnf: peta(D.Manifest || [], 'ID_Pesanan'), rek: peta(D.Rekap || [], 'ID_Pesanan'), byrPer: kelompok(D.Pembayaran || [], 'ID_Pesanan'), tag: peta(D.Tagihan || [], 'ID_Pesanan'),
       invPer: kelompok(D.Invoice || [], 'ID_Pesanan'), evt: peta(D.Kalender_Event || [], 'ID_Pesanan'), tl: peta(D.Tim_Lapang || [], 'ID_TL'),
-      peta: peta(D.Peta_Item || [], 'Kunci'), btl: peta(D.Budget_TL || [], 'ID_Pesanan')
+      peta: peta(D.Peta_Item || [], 'Kunci'), btl: peta(D.Budget_TL || [], 'ID_Pesanan'), rkl: peta(D.Rekap_Kloter || [], 'ID_Kloter')
     };
   }
 
@@ -570,6 +611,10 @@ var YX = (function () {
       var b = r.Bagian === 'SB' ? 'SB' : r.Bagian === 'YB' ? 'YB' : bagianDari(r.ID_Pesanan);
       (parseJson(r.Tambahan, []) || []).forEach(function (t) { catat(b, t.kolom); });
       var sp = r.Status === 'Terkunci' ? parseJson(r.Snapshot, null) : null; if (sp && sp.kol) Object.keys(sp.kol).forEach(function (k) { if (num(sp.kol[k])) catat(sp.bagian || b, k); });
+    });
+    (D.Rekap_Kloter || []).forEach(function (r) {
+      var b = r.Bagian === 'SB' ? 'SB' : 'YB'; Object.keys(parseJson(r.Manual, {}) || {}).forEach(function (k) { catat(b, k); });
+      var sp = r.Status === 'Final' ? parseJson(r.Snapshot, null) : null; if (sp && sp.kol) Object.keys(sp.kol).forEach(function (k) { if (num(sp.kol[k])) catat(sp.bagian || b, k); });
     });
     return Object.keys(o).sort().map(function (k) { return { k: k, l: k.slice(2), x: true }; });
   }
@@ -641,55 +686,108 @@ var YX = (function () {
     });
     return out;
   }
-  var JENIS_TAMBAHAN = ['Over budget', 'Non-manifest', 'Insentif', 'Penyesuaian', 'Lainnya'];
-  function snapshotRekap(r) {
-    return { p: { ID_Pesanan: r.id, Tab: r.p.Tab, Nama: r.p.Nama, Trip: r.p.Trip, PIC: r.p.PIC, Pax: r.inf.pax, Harga: r.inf.harga, Tgl_Mulai: r.inf.mulai, Tgl_Selesai: r.inf.selesai },
-      bagian: r.bagian, kode: r.kode, kapal: r.kapal, kol: r.kol, penjualan: r.penjualan, pengeluaran: r.pengeluaran, laba: r.laba, over: r.over, budgetKalkulasi: r.budgetKalkulasi };
+  var JENIS_TAMBAHAN = ['Over budget', 'Non-manifest', 'Insentif', 'Penyesuaian', 'Lainnya'];   // v2.1 (arsip) — diganti isian HPP manual per kloter
+
+  // ---------- Rekapitulasi per KLOTER (v2.2) ----------
+  // Satu baris rekap = satu kloter: pesanan di tab yang sama dengan jenis trip (kolom TRIP) & tanggal berangkat
+  // yang sama digabung (QTY & penjualan dijumlah, HPP = jumlah kalkulasi semua pesanan). Admin bisa menimpa angka
+  // tiap kolom HPP secara manual, lalu FINALISASI → angka dibekukan (snapshot) dan masuk laporan keuangan.
+  function kunciKloter(tab, trip, mulai, idPesanan) { var t = tgl(mulai); return tglValid(t) ? str(tab) + '|' + normalHeader(trip) + '|' + t : str(tab) + '|#' + str(idPesanan); }
+  function idKloter(kunci) { return 'KL-' + hashTeks(kunci).toUpperCase(); }
+  function kloterPesanan(p, S) { var inf = infoPesanan(p, S || {}); return idKloter(kunciKloter(p.Tab, p.Trip, inf.mulai, p.ID_Pesanan)); }
+  function kodeKloter(anggota, mulai, selesai) {
+    if (anggota.length === 1) return kodeTripDefault(anggota[0].p, mulai, selesai);
+    return str(anggota[0].p.Trip) + (mulai ? ' tanggal ' + tglDuaDigit(mulai) + (selesai && selesai !== mulai ? ' - ' + tglDuaDigit(selesai) : '') : '');
   }
-  /** Rekap satu pesanan: kalkulasi (BUDGET) + tambahan Admin (over budget, non-manifest, insentif, penyesuaian). */
-  function rekapPesanan(D, ix, p, S, today) {
-    var id = p.ID_Pesanan, row = ix.rek[id] || null, status = row ? (row.Status || 'Draft') : 'Draft', kunci = status === 'Terkunci';
-    var snap = kunci ? parseJson(row.Snapshot, null) : null;
-    if (snap && snap.kol) {                                           // margin terkunci → angka beku (tidak berubah walau sheet/kalkulasi diedit)
-      var pS = Object.assign({}, p, snap.p || {}); var infS = infoPesanan(pS, S); infS.bagian = snap.bagian || infS.bagian;
-      return { id: id, p: pS, inf: infS, bagian: infS.bagian, kode: snap.kode, kapal: snap.kapal || '', kol: snap.kol, asal: null, tambahan: parseJson(row.Tambahan, []) || [], over: num(snap.over),
-        penjualan: num(snap.penjualan), pengeluaran: num(snap.pengeluaran), laba: num(snap.laba), margin: num(snap.penjualan) ? num(snap.laba) / num(snap.penjualan) : 0, budgetKalkulasi: num(snap.budgetKalkulasi),
-        status: status, kunci: true, row: row, adaKalkulasi: true, selesai: !!(infS.selesai && today > infS.selesai), rugi: num(snap.laba) < 0, hilangDiSheet: !ix.psn[id] };
+  function manualKloter(b, row) {
+    var mj = parseJson(row && row.Manual, {}) || {}, out = {};
+    Object.keys(mj).forEach(function (k) { var kk = kolomValid(b, k), v = mj[k]; if (!kk || v === '' || v === null || v === undefined) return; out[kk] = Math.max(0, Math.round(num(v))); });
+    return out;
+  }
+  function snapshotKloter(r) {
+    return { tab: r.tab, trip: r.trip, mulai: r.inf.mulai, selesai: r.inf.selesai, bagian: r.bagian, kode: r.kode, kapal: r.kapal, pic: r.pic, qty: r.qty, price: r.price,
+      kol: r.kol, kolAuto: r.kolAuto, manual: r.manual, penjualan: r.penjualan, pengeluaran: r.pengeluaran, laba: r.laba, budgetKalkulasi: r.budgetKalkulasi,
+      anggota: r.anggota.map(function (a) { return { id: a.id, nama: a.nama, pax: a.pax, penjualan: a.penjualan, pic: a.pic }; }) };
+  }
+  /** g = {id, kunci, tab, anggota:[{id, p, inf}]} · row = baris Rekap_Kloter (boleh null) */
+  function bangunKloter(g, row, ix, S, today) {
+    var it = infoTab(S, g.tab), status = row ? (row.Status || 'Draft') : 'Draft';
+    var anggota = urutkan(g.anggota || [], function (a) { return (a.inf.tglPesan || '') + '|' + str(a.p.Nama); });
+    var snap = status === 'Final' ? parseJson(row.Snapshot, null) : null;
+    if (snap && snap.kol) {                                           // FINAL → angka beku dari snapshot
+      var ada = {}; (snap.anggota || []).forEach(function (a) { ada[a.id] = 1; });
+      var baru = anggota.filter(function (a) { return !ada[a.id]; }).map(function (a) { return { id: a.id, nama: str(a.p.Nama), pax: a.inf.pax }; });
+      var b0 = snap.bagian === 'SB' ? 'SB' : 'YB', infF = { mulai: snap.mulai || '', selesai: snap.selesai || snap.mulai || '', bulan: String(snap.mulai || '').slice(0, 7), pax: num(snap.qty), harga: num(snap.price), tab: snap.tab || g.tab, bagian: b0, jadwal: rentangTgl(snap.mulai, snap.selesai), jenis: it.jenis };
+      return { id: g.id, kunciGrup: g.kunci, tab: infF.tab, bagian: b0, trip: str(snap.trip), inf: infF, p: { Nama: str(snap.kode), Tab: infF.tab, Trip: str(snap.trip), PIC: str(snap.pic) },
+        anggota: snap.anggota || [], anggotaBaru: baru, kode: str(snap.kode), kodeAuto: str(snap.kode), kapal: str(snap.kapal), pic: str(snap.pic), price: num(snap.price), qty: num(snap.qty),
+        kol: snap.kol, kolAuto: snap.kolAuto || snap.kol, manual: snap.manual || {}, penjualan: num(snap.penjualan), pengeluaran: num(snap.pengeluaran), laba: num(snap.laba),
+        margin: num(snap.penjualan) ? num(snap.laba) / num(snap.penjualan) : 0, budgetKalkulasi: num(snap.budgetKalkulasi), over: 0, status: 'Final', kunci: true, row: row,
+        adaKalkulasi: true, tanpaKalkulasi: 0, selesai: !!(infF.selesai && today > infF.selesai), rugi: num(snap.laba) < 0, hilangDiSheet: !anggota.length };
     }
-    var inf = infoPesanan(p, S), b = inf.bagian, kal = ringkasKalkulasi(ix, id), kol = {}, asal = {};
-    REKAP_KOLOM[b].forEach(function (k) { kol[k[0]] = 0; asal[k[0]] = { kalkulasi: 0, tambahan: 0 }; });
-    function siapkan(k) { if (kol[k] == null) { kol[k] = 0; asal[k] = { kalkulasi: 0, tambahan: 0 }; } return k; }   // kolom tambahan (X:…) dibuat saat dipakai
-    kal.items.forEach(function (i) { var k = siapkan(kolomValid(b, i.Kolom) || tebakKolom(b, i.Uraian, i.Ke_TL === 'YA' ? i.Grup : '')); kol[k] += num(i.Budget); asal[k].kalkulasi += num(i.Budget); });
-    var tamb = parseJson(row && row.Tambahan, []) || [], over = 0;
-    tamb.forEach(function (t) { var k = siapkan(kolomValid(b, t.kolom) || kolomCadangan(b)); kol[k] += num(t.nominal); asal[k].tambahan += num(t.nominal); if (t.jenis === 'Over budget') over += num(t.nominal); });
-    var penjualan = inf.pax * inf.harga || inf.total, pengeluaran = 0; Object.keys(kol).forEach(function (k) { pengeluaran += kol[k]; });
-    var laba = penjualan - pengeluaran;
-    return { id: id, p: p, inf: inf, bagian: b, kode: (row && str(row.Kode_Trip)) || inf.kode, kapal: row ? str(row.Kapal) : '', kol: kol, asal: asal, tambahan: tamb, over: over,
-      penjualan: penjualan, pengeluaran: pengeluaran, laba: laba, margin: penjualan ? laba / penjualan : 0, budgetKalkulasi: kal.total,
-      status: status, kunci: false, row: row, adaKalkulasi: kal.ada, selesai: !!(inf.selesai && today > inf.selesai), rugi: laba < 0, hilangDiSheet: false };
+    var b = it.bagian, mulai = anggota.length ? anggota[0].inf.mulai : '', selesai = mulai, kolAuto = {}, tanpa = 0, budgetKal = 0, penjualan = 0, qty = 0, pics = {}, harga = {};
+    REKAP_KOLOM[b].forEach(function (k) { kolAuto[k[0]] = 0; });
+    var ang = anggota.map(function (a) {
+      var kal = ringkasKalkulasi(ix, a.id), jual = a.inf.pax * a.inf.harga || a.inf.total;
+      if (!kal.ada) tanpa++;
+      kal.items.forEach(function (i) { var k = kolomValid(b, i.Kolom) || tebakKolom(b, i.Uraian, i.Ke_TL === 'YA' ? i.Grup : ''); kolAuto[k] = (kolAuto[k] || 0) + num(i.Budget); });
+      budgetKal += kal.total; penjualan += jual; qty += a.inf.pax; if (a.inf.selesai > selesai) selesai = a.inf.selesai;
+      if (str(a.p.PIC)) pics[str(a.p.PIC)] = 1; if (a.inf.harga > 0) harga[a.inf.harga] = 1;
+      return { id: a.id, nama: str(a.p.Nama), pax: a.inf.pax, penjualan: jual, pic: str(a.p.PIC), adaKalkulasi: kal.ada, kalTotal: kal.total, p: a.p, inf: a.inf };
+    });
+    var manual = manualKloter(b, row), kol = {}, asal = {}, pengeluaran = 0;
+    Object.keys(kolAuto).forEach(function (k) { kol[k] = kolAuto[k]; });
+    Object.keys(manual).forEach(function (k) { kol[k] = manual[k]; if (kolAuto[k] == null) kolAuto[k] = 0; });
+    Object.keys(kol).forEach(function (k) { pengeluaran += num(kol[k]); asal[k] = { otomatis: num(kolAuto[k]), manual: manual[k] != null ? manual[k] : null }; });
+    var pl = Object.keys(pics), hl = Object.keys(harga), kodeAuto = kodeKloter(anggota, mulai, selesai), kode = str(row && row.Kode_Trip) || kodeAuto, laba = penjualan - pengeluaran;
+    var pic = pl.length === 1 ? pl[0] : pl.length ? 'All CS' : '', price = hl.length === 1 ? num(hl[0]) : 0;
+    var inf = { mulai: mulai, selesai: selesai, bulan: mulai ? mulai.slice(0, 7) : '', pax: qty, harga: price, tab: g.tab, bagian: b, jadwal: rentangTgl(mulai, selesai), jenis: it.jenis, durasi: anggota.length ? anggota[0].inf.durasi : '' };
+    return { id: g.id, kunciGrup: g.kunci, tab: g.tab, bagian: b, trip: anggota.length ? str(anggota[0].p.Trip) : '', inf: inf,
+      p: { Nama: anggota.length === 1 ? str(anggota[0].p.Nama) : kode, Tab: g.tab, Trip: anggota.length ? str(anggota[0].p.Trip) : '', PIC: pic },
+      anggota: ang, anggotaBaru: [], kode: kode, kodeAuto: kodeAuto, kapal: row ? str(row.Kapal) : '', pic: pic, price: price, qty: qty,
+      kol: kol, kolAuto: kolAuto, manual: manual, asal: asal, penjualan: penjualan, pengeluaran: pengeluaran, laba: laba, margin: penjualan ? laba / penjualan : 0,
+      budgetKalkulasi: budgetKal, over: 0, status: status === 'Final' ? 'Draft' : status, kunci: false, row: row, adaKalkulasi: tanpa < ang.length, tanpaKalkulasi: tanpa,
+      selesai: !!(selesai && today > selesai), rugi: laba < 0, hilangDiSheet: false };
+  }
+  function urutanTab(D) { var o = {}; urutkan(D.Sumber_Tab || [], function (t) { return num(t.Urutan); }).forEach(function (t, i) { o[t.Nama] = i; }); return o; }
+  /** Semua kloter (tab yang ikut rekap) + kloter final yang pesanannya sudah hilang/pindah. */
+  function kloterSemua(D, S, today) {
+    var ix = indeks(D), grup = {}, out = [];
+    (D.Pesanan || []).forEach(function (p) {
+      if (!infoTab(S, p.Tab).rekap) return;
+      var inf = infoPesanan(p, S), k = kunciKloter(p.Tab, p.Trip, inf.mulai, p.ID_Pesanan), id = idKloter(k);
+      (grup[id] = grup[id] || { id: id, kunci: k, tab: str(p.Tab), anggota: [] }).anggota.push({ id: p.ID_Pesanan, p: p, inf: inf });
+    });
+    Object.keys(grup).forEach(function (id) { out.push(bangunKloter(grup[id], ix.rkl[id] || null, ix, S, today)); });
+    (D.Rekap_Kloter || []).forEach(function (row) {
+      if (grup[row.ID_Kloter] || row.Status !== 'Final' || !infoTab(S, row.Tab).rekap) return;
+      out.push(bangunKloter({ id: row.ID_Kloter, kunci: '', tab: str(row.Tab), anggota: [] }, row, ix, S, today));
+    });
+    return out;
   }
   function dalamRentang(t, dari, sampai) { return !!t && (!dari || t >= dari) && (!sampai || t <= sampai); }
-  /** Daftar rekap periode (berdasarkan tanggal mulai trip). opsi: {dari, sampai, bagian, S, today} */
+  /** Daftar rekap (kloter) periode berdasarkan tanggal berangkat. opsi: {dari, sampai, bagian, tab, S, today}. Urut: tab (urutan sheet) → tanggal → kode. */
   function rekapDaftar(D, opsi) {
-    opsi = opsi || {}; var ix = indeks(D), S = opsi.S || {}, today = opsi.today || '', out = [], ada = {};
-    (D.Pesanan || []).forEach(function (p) {
-      var r = rekapPesanan(D, ix, p, S, today); ada[r.id] = 1;
-      if ((opsi.dari || opsi.sampai) && !dalamRentang(r.inf.mulai, opsi.dari, opsi.sampai)) return;
-      if (opsi.bagian && r.bagian !== opsi.bagian) return; out.push(r);
+    opsi = opsi || {}; var S = opsi.S || {}, today = opsi.today || '', ut = urutanTab(D);
+    var rows = kloterSemua(D, S, today).filter(function (r) {
+      if ((opsi.dari || opsi.sampai) && !dalamRentang(r.inf.mulai, opsi.dari, opsi.sampai)) return false;
+      if (opsi.bagian && r.bagian !== opsi.bagian) return false; if (opsi.tab && r.tab !== opsi.tab) return false; return true;
     });
-    (D.Rekap || []).forEach(function (row) {                          // baris sudah dikunci tapi pesanannya hilang dari sheet → tetap dari snapshot
-      if (ada[row.ID_Pesanan] || row.Status !== 'Terkunci') return;
-      var snap = parseJson(row.Snapshot, null); if (!snap || !snap.p) return;
-      var r = rekapPesanan(D, ix, snap.p, S, today);
-      if ((opsi.dari || opsi.sampai) && !dalamRentang(r.inf.mulai, opsi.dari, opsi.sampai)) return;
-      if (opsi.bagian && r.bagian !== opsi.bagian) return; out.push(r);
-    });
-    return urutkan(out, function (r) { return (r.inf.mulai || '9999') + '|' + r.kode; });
+    return urutkan(rows, function (r) { return pad(ut[r.tab] != null ? ut[r.tab] : 99, 3) + '|' + (r.inf.mulai || '9999') + '|' + r.kode; });
+  }
+  /** Kloter tempat satu pesanan berada (atau kloter final yang memuatnya). */
+  function rekapUntukPesanan(D, idPesanan, S, today) {
+    var p = (D.Pesanan || []).filter(function (x) { return x.ID_Pesanan === idPesanan; })[0];
+    var semua = kloterSemua(D, S || {}, today || '');
+    var f = semua.filter(function (r) { return r.kunci && r.anggota.some(function (a) { return a.id === idPesanan; }); })[0]; if (f) return f;
+    if (!p) return null; var id = kloterPesanan(p, S); return semua.filter(function (r) { return r.id === id; })[0] || null;
   }
   function totalRekap(rows) {
-    var t = { n: rows.length, pax: 0, penjualan: 0, pengeluaran: 0, laba: 0, over: 0, terkunci: 0, siap: 0, rugi: 0 };
-    rows.forEach(function (r) { t.pax += r.inf.pax; t.penjualan += r.penjualan; t.pengeluaran += r.pengeluaran; t.laba += r.laba; t.over += r.over; if (r.kunci) t.terkunci++; if (r.status === 'Siap Dicek') t.siap++; if (r.rugi) t.rugi++; });
-    t.margin = t.penjualan ? t.laba / t.penjualan : 0; return t;
+    var t = { n: rows.length, pax: 0, penjualan: 0, pengeluaran: 0, laba: 0, over: 0, terkunci: 0, siap: 0, rugi: 0, kol: {} };
+    rows.forEach(function (r) {
+      t.pax += r.inf.pax; t.penjualan += r.penjualan; t.pengeluaran += r.pengeluaran; t.laba += r.laba; if (r.kunci) t.terkunci++; if (r.rugi) t.rugi++;
+      Object.keys(r.kol || {}).forEach(function (k) { t.kol[k] = (t.kol[k] || 0) + num(r.kol[k]); });
+    });
+    t.final = t.terkunci; t.margin = t.penjualan ? t.laba / t.penjualan : 0; return t;
   }
 
   /** Periode: 'YYYY-MM' | 'YYYY' | 'Qn-YYYY' | 'semua' → {dari, sampai, label} */
@@ -702,30 +800,61 @@ var YX = (function () {
     return { dari: '', sampai: '', label: 'Semua periode', kode: 'semua' };
   }
   function geserBulan(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1, 2); }
-
-  /** Laba rugi: hanya trip yang margin-nya sudah DIKUNCI Finance + biaya operasional (input Finance). */
+  function akhirBulan(ym) { return ym + '-' + pad(new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), 2); }
+  function persenDari(v, d) { var s = str(v); if (s === '') s = str(d); var n = Number(s.replace(',', '.')); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
+  /** Setelan laporan satu bulan (persen & penanda tangan) = baris Laporan_Periode atau bawaan Pengaturan. */
+  function setelanLaporan(D, S, ym) {
+    var r = (D.Laporan_Periode || []).filter(function (x) { return x.Periode === ym; })[0] || {};
+    return { ada: !!r.Periode, insentif: persenDari(r.Insentif_Persen, S.LR_INSENTIF), tax: persenDari(r.Tax_Persen, S.LR_TAX), dividen: persenDari(r.Dividen_Persen, S.LR_DIVIDEN), ditahan: persenDari(r.Ditahan_Persen, S.LR_DITAHAN),
+      direktur: str(r.Direktur) || str(S.LR_DIREKTUR), finance: str(r.Finance) || str(S.LR_FINANCE), kota: str(r.Kota) || str(S.KOTA) || 'Banyuwangi', tanggal: tglValid(tgl(r.Tanggal_TTD)) ? tgl(r.Tanggal_TTD) : akhirBulan(ym), catatan: str(r.Catatan) };
+  }
+  /** Hitungan baris-baris laba rugi dari laba kotor, operasional & persen (insentif & tax dari laba kotor; dividen & laba ditahan dari EAIT). */
+  function hitungLR(labaKotor, operasional, p) {
+    var insentif = labaKotor > 0 ? Math.round(labaKotor * p.insentif / 100) : 0, tax = labaKotor > 0 ? Math.round(labaKotor * p.tax / 100) : 0, totalOps = operasional + insentif;
+    var eait = labaKotor - totalOps - tax, dividen = eait > 0 ? Math.round(eait * p.dividen / 100) : 0, ditahan = eait > 0 ? Math.round(eait * p.ditahan / 100) : eait;
+    return { insentif: insentif, totalOps: totalOps, tax: tax, eait: eait, dividen: dividen, ditahan: ditahan };
+  }
+  /**
+   * Laporan keuangan (v2.2): Laporan Penjualan YUKBANYUWANGI & SUNRISE BOAT + Laba Rugi gabungan.
+   * Hanya kloter yang sudah FINAL. Periode lebih dari satu bulan = jumlah per bulan (persen tiap bulan dipakai di bulannya).
+   */
   function labaRugi(D, opsi) {
-    opsi = opsi || {}; var S = opsi.S || {}, per = rentangPeriode(opsi.periode, opsi.today);
-    var semua = rekapDaftar(D, { dari: per.dari, sampai: per.sampai, S: S, today: opsi.today });
+    opsi = opsi || {}; var S = opsi.S || {}, today = opsi.today || '', per = rentangPeriode(opsi.periode, today);
+    var semua = rekapDaftar(D, { dari: per.dari, sampai: per.sampai, S: S, today: today });
     var final = semua.filter(function (r) { return r.kunci; }), tertunda = semua.filter(function (r) { return !r.kunci; });
     var b0 = per.dari ? per.dari.slice(0, 7) : '', b1 = per.sampai ? per.sampai.slice(0, 7) : '';
     var ops = (D.Biaya_Operasional || []).filter(function (b) { return (!b0 || b.Bulan >= b0) && (!b1 || b.Bulan <= b1); });
     var opsKat = {}; ops.forEach(function (b) { opsKat[b.Kategori || 'Lain-lain'] = (opsKat[b.Kategori || 'Lain-lain'] || 0) + num(b.Nominal); });
-    var L = labelRekap(S), hpp = { YB: {}, SB: {} }, perBagian = { YB: { penjualan: 0, pengeluaran: 0, laba: 0, n: 0 }, SB: { penjualan: 0, pengeluaran: 0, laba: 0, n: 0 } };
-    final.forEach(function (r) {
-      var pb = perBagian[r.bagian]; pb.penjualan += r.penjualan; pb.pengeluaran += r.pengeluaran; pb.laba += r.laba; pb.n++;
-      Object.keys(r.kol || {}).forEach(function (k) { hpp[r.bagian][k] = (hpp[r.bagian][k] || 0) + num(r.kol[k]); });
+    var bulanSet = {}; final.forEach(function (r) { if (r.inf.bulan) bulanSet[r.inf.bulan] = 1; }); ops.forEach(function (b) { bulanSet[b.Bulan] = 1; });
+    if (per.kode && /^\d{4}-\d{2}$/.test(per.kode)) bulanSet[per.kode] = 1;
+    function kosongBagian() { return { penjualan: 0, pengeluaran: 0, laba: 0, n: 0, pax: 0, hpp: {} }; }
+    var perBulan = Object.keys(bulanSet).sort().map(function (ym) {
+      var x = { bulan: ym, YB: kosongBagian(), SB: kosongBagian(), operasional: 0, trip: 0 };
+      final.filter(function (r) { return r.inf.bulan === ym; }).forEach(function (r) {
+        var pb = x[r.bagian === 'SB' ? 'SB' : 'YB']; pb.penjualan += r.penjualan; pb.pengeluaran += r.pengeluaran; pb.laba += r.laba; pb.n++; pb.pax += r.inf.pax; x.trip++;
+        Object.keys(r.kol || {}).forEach(function (k) { pb.hpp[k] = (pb.hpp[k] || 0) + num(r.kol[k]); });
+      });
+      ops.filter(function (b) { return b.Bulan === ym; }).forEach(function (b) { x.operasional += num(b.Nominal); });
+      x.penjualan = x.YB.penjualan + x.SB.penjualan; x.pengeluaran = x.YB.pengeluaran + x.SB.pengeluaran; x.labaKotor = x.penjualan - x.pengeluaran;
+      x.set = setelanLaporan(D, S, ym); Object.assign(x, hitungLR(x.labaKotor, x.operasional, x.set)); x.labaBersih = x.eait;
+      return x;
     });
-    var perBulan = {};
-    function bln(k) { return perBulan[k] = perBulan[k] || { bulan: k, penjualan: 0, pengeluaran: 0, labaKotor: 0, operasional: 0, labaBersih: 0, trip: 0 }; }
-    final.forEach(function (r) { var x = bln(r.inf.bulan || 'tanpa'); x.penjualan += r.penjualan; x.pengeluaran += r.pengeluaran; x.labaKotor += r.laba; x.trip++; });
-    ops.forEach(function (b) { bln(b.Bulan).operasional += num(b.Nominal); });
-    Object.keys(perBulan).forEach(function (k) { perBulan[k].labaBersih = perBulan[k].labaKotor - perBulan[k].operasional; });
-    var t = totalRekap(final), operasional = jumlah(ops, function (b) { return b.Nominal; });
-    return { periode: per, final: final, tertunda: tertunda, ops: urutkan(ops, function (b) { return b.Bulan + (b.Tanggal || ''); }), opsKat: opsKat, hpp: hpp, label: L, perBagian: perBagian,
-      perBulan: urutkan(Object.keys(perBulan).map(function (k) { return perBulan[k]; }), function (x) { return x.bulan; }),
-      total: { trip: t.n, pax: t.pax, penjualan: t.penjualan, pengeluaran: t.pengeluaran, labaKotor: t.laba, operasional: operasional, labaBersih: t.laba - operasional, marginKotor: t.margin, marginBersih: t.penjualan ? (t.laba - operasional) / t.penjualan : 0, over: t.over, rugi: t.rugi },
-      totalTertunda: totalRekap(tertunda) };
+    var G = { YB: kosongBagian(), SB: kosongBagian(), operasional: 0, insentif: 0, tax: 0, totalOps: 0, eait: 0, dividen: 0, ditahan: 0, trip: 0 };
+    perBulan.forEach(function (x) {
+      ['YB', 'SB'].forEach(function (b) { var a = G[b], c = x[b]; a.penjualan += c.penjualan; a.pengeluaran += c.pengeluaran; a.laba += c.laba; a.n += c.n; a.pax += c.pax; Object.keys(c.hpp).forEach(function (k) { a.hpp[k] = (a.hpp[k] || 0) + c.hpp[k]; }); });
+      ['operasional', 'insentif', 'tax', 'totalOps', 'eait', 'dividen', 'ditahan', 'trip'].forEach(function (k) { G[k] += x[k]; });
+    });
+    ['YB', 'SB'].forEach(function (b) { G[b].margin = G[b].penjualan ? G[b].laba / G[b].penjualan : 0; });
+    G.penjualan = G.YB.penjualan + G.SB.penjualan; G.pengeluaran = G.YB.pengeluaran + G.SB.pengeluaran; G.labaKotor = G.penjualan - G.pengeluaran; G.marginKotor = G.penjualan ? G.labaKotor / G.penjualan : 0;
+    function sama(k) { var v = perBulan.map(function (x) { return x.set[k]; }); return v.length && v.every(function (y) { return y === v[0]; }) ? v[0] : null; }
+    var akhir = perBulan.length ? perBulan[perBulan.length - 1] : null, setAkhir = akhir ? akhir.set : setelanLaporan(D, S, (today || '').slice(0, 7));
+    G.persen = { insentif: sama('insentif'), tax: sama('tax'), dividen: sama('dividen'), ditahan: sama('ditahan') };
+    G.ttd = { direktur: setAkhir.direktur, finance: setAkhir.finance, kota: setAkhir.kota, tanggal: per.sampai && /^\d{4}-\d{2}$/.test(per.kode) ? setAkhir.tanggal : (per.sampai || setAkhir.tanggal) };
+    var t = totalRekap(final), tt = totalRekap(tertunda);
+    return { periode: per, final: final, tertunda: tertunda, ops: urutkan(ops, function (b) { return b.Bulan + (b.Tanggal || ''); }), opsKat: opsKat, label: labelRekap(S), perBulan: perBulan, gabung: G,
+      perBagian: { YB: G.YB, SB: G.SB }, hpp: { YB: G.YB.hpp, SB: G.SB.hpp },
+      total: { trip: t.n, pax: t.pax, penjualan: G.penjualan, pengeluaran: G.pengeluaran, labaKotor: G.labaKotor, operasional: G.operasional, labaBersih: G.eait, marginKotor: G.marginKotor, marginBersih: G.penjualan ? G.eait / G.penjualan : 0, over: 0, rugi: t.rugi },
+      totalTertunda: tt };
   }
 
   // ---------- Tagihan ----------
@@ -751,11 +880,19 @@ var YX = (function () {
     var sub = jumlah(items, function (i) { return num(i.qty) * num(i.harga); }), total = sub - num(disc);
     return { subtotal: sub, disc: num(disc), total: total, dp: num(dp), sisa: total - num(dp) };
   }
-  function dataInvoice(D, idInv, S) {
+  /** Penanda tangan invoice: yang tersimpan saat terbit, atau (draft/pratinjau) admin yang sedang login. Fallback: TTD & cap perusahaan. */
+  /** Penanda tangan invoice = Admin yang menerbitkan (dibekukan saat terbit). Pratinjau draft = akun yang sedang membuka. Invoice lama (sebelum v2.2) = tanda tangan bawaan. */
+  function penandaTangan(D, S, inv, idUser, terbitkan) {
+    var simpan = parseJson(inv && inv.Penanda_Tangan, null); if (!terbitkan && simpan && simpan.nama !== undefined) return simpan;
+    if (!terbitkan && inv && inv.Status && inv.Status !== 'Draft') return { id: '', nama: '', jabatan: str(inv.Label_TTD) || str(S.INV_TTD_LABEL) || 'Finance', ttd: str(S.INV_TTD_URL), cap: str(S.INV_CAP_URL) };
+    var u = (D.Pengguna || []).filter(function (x) { return x.ID_Pengguna === idUser; })[0] || {};
+    return { id: str(u.ID_Pengguna), nama: str(u.Nama), jabatan: str(inv && inv.Label_TTD) || str(u.Jabatan) || str(S.INV_TTD_LABEL) || 'Finance', ttd: str(u.TTD_URL) || str(S.INV_TTD_URL), cap: str(u.Cap_URL) || str(S.INV_CAP_URL) };
+  }
+  function dataInvoice(D, idInv, S, idUser) {
     var inv = (D.Invoice || []).filter(function (i) { return i.ID_Invoice === idInv; })[0]; if (!inv) return null;
     var p = (D.Pesanan || []).filter(function (x) { return x.ID_Pesanan === inv.ID_Pesanan; })[0] || { ID_Pesanan: inv.ID_Pesanan, Nama: '', Tab: '' };
     var inf = infoPesanan(p, S), items = parseJson(inv.Item, []) || [], h = hitungInvoice(items, inv.Disc, inv.DP);
-    return { inv: inv, p: p, inf: inf, items: items, subtotal: h.subtotal, disc: h.disc, total: h.total, dp: h.dp, sisa: h.sisa, rekening: rekeningDari(S), syarat: syaratDari(S, inf),
+    return { inv: inv, p: p, inf: inf, items: items, subtotal: h.subtotal, disc: h.disc, total: h.total, dp: h.dp, sisa: h.sisa, rekening: rekeningDari(S), syarat: syaratDari(S, inf), ttd: penandaTangan(D, S, inv, idUser),
       billTo: str(inv.Bill_To).split(/\n/).map(str).filter(Boolean), namaFile: 'Invoice_' + (str(inv.Judul) || 'Invoice').replace(/[^\w]+/g, '_') + '_No._' + inv.No_Invoice + (num(inv.Urutan) > 1 ? '_' + num(inv.Urutan) : '') };
   }
   /** Saran isian invoice baru untuk satu pesanan (nomor melanjutkan invoice pertama pesanan itu). */
@@ -879,6 +1016,185 @@ var YX = (function () {
       kota: kota.slice(0, 10), kotaJumlah: kota.length, sumber: sumber, durasi: dur, paket: paket.slice(0, 10), tren: tren, n: dasar.length };
   }
 
+  // ---------- Baris laporan keuangan siap tampil (layar, PDF, Excel memakai sumber yang sama) ----------
+  function teksPersen(x) { return x === null || x === undefined ? null : String(Math.round(x * 100) / 100).replace('.', ',') + '%'; }
+  function isiPola(t, v) {
+    var p = v.persen;
+    return String(t || '').replace(/\s*\(\{persen\}\)/g, p ? ' (' + p + ')' : '').replace(/\{persen\}/g, p || '').replace(/\{periode\}/g, v.periode || '').replace(/\s{2,}/g, ' ').trim();
+  }
+  /** jenis: 'YB' | 'SB' (Laporan Penjualan) | 'LR' (Laba Rugi gabungan). Baris: {t:'h'|'i'|'sub'|'hl'|'tot', l, a (kolom rincian), b (kolom jumlah)} */
+  function barisLaporan(lr, S, jenis) {
+    S = S || {}; var per = lr.periode, G = lr.gabung, bulanan = /^\d{4}-\d{2}$/.test(per.kode || ''), out = [];
+    if (jenis === 'YB' || jenis === 'SB') {
+      var d = dokSetelan(S, 'penjualan'), lab = jenis === 'SB' ? d.labelSB : d.labelYB, L = labelRekap(S)[jenis], g = G[jenis], kol = L.kolom.map(function (k) { return k.k; });
+      Object.keys(g.hpp || {}).forEach(function (k) { if (kol.indexOf(k) < 0 && num(g.hpp[k])) kol.push(k); });
+      out.push({ t: 'h', l: d.L_PENJUALAN || 'PENJUALAN', b: g.penjualan });
+      out.push({ t: 'h', l: d.L_HPP || 'HARGA POKOK PENJUALAN' });
+      kol.forEach(function (k) {
+        var v = num((g.hpp || {})[k]); if (!v && d.nol === 'TIDAK') return;
+        var nm = lab[k] || ('*' + (POLA_KUSTOM.test(k) ? k.slice(2) : (L.kolom.filter(function (x) { return x.k === k; })[0] || { l: k }).l));
+        out.push({ t: 'i', l: nm, a: v });
+      });
+      out.push({ t: 'sub', l: d.L_TOTAL || 'Total Biaya', b: g.pengeluaran });
+      out.push({ t: 'hl', l: d.L_LABA || 'Laba Bulan Berjalan', b: g.laba });
+      return { jenis: jenis, dok: d, kop: d.kop, unit: L.L.JUDUL, judul: d.judul || 'LAPORAN PENJUALAN', sub: 'Per ' + tglPanjang(per.sampai), periode: per, baris: out, n: g.n, pax: g.pax, margin: g.margin, catatan: d.catatan !== 'TIDAK' ? 'Hanya trip yang rekapnya sudah difinalisasi.' : '' };
+    }
+    var dl = dokSetelan(S, 'labarugi'), Lr = dl.L, pc = G.persen || {}, namaPer = bulanan ? BULAN[+per.kode.slice(5, 7) - 1] : per.label;
+    out.push({ t: 'h', l: Lr.PENJUALAN });
+    out.push({ t: 'i', l: Lr.YB, a: G.YB.penjualan }); out.push({ t: 'i', l: Lr.SB, a: G.SB.penjualan });
+    out.push({ t: 'sub', l: Lr.TOTAL, b: G.penjualan });
+    out.push({ t: 'h', l: Lr.HPP });
+    out.push({ t: 'i', l: Lr.YB, a: G.YB.pengeluaran }); out.push({ t: 'i', l: Lr.SB, a: G.SB.pengeluaran });
+    out.push({ t: 'sub', l: Lr.TOTAL, b: G.pengeluaran });
+    out.push({ t: 'hl', l: Lr.LABA_KOTOR, b: G.labaKotor });
+    out.push({ t: 'h', l: Lr.OPS });
+    out.push({ t: 'i', l: isiPola(Lr.OPS_BARIS, { periode: namaPer }), a: G.operasional });
+    out.push({ t: 'i', l: isiPola(Lr.INSENTIF, { persen: teksPersen(pc.insentif) }), a: G.insentif });
+    out.push({ t: 'sub', l: Lr.TOTAL, b: G.totalOps });
+    out.push({ t: 'i', l: isiPola(Lr.TAX, { persen: teksPersen(pc.tax) }), b: G.tax });
+    out.push({ t: 'tot', l: Lr.EAIT, b: G.eait });
+    out.push({ t: 'i', l: isiPola(Lr.DIVIDEN, { persen: teksPersen(pc.dividen) }), b: G.dividen });
+    out.push({ t: 'i', l: isiPola(Lr.DITAHAN, { persen: teksPersen(pc.ditahan) }), b: G.ditahan });
+    var tt = G.ttd || {};
+    return { jenis: 'LR', dok: dl, kop: dl.kop, unit: '', judul: dl.judul || 'LAPORAN LABA RUGI', sub: 'Per ' + tglPanjang(tt.tanggal || per.sampai), periode: per, baris: out,
+      ttd: dl.ttd !== 'TIDAK' ? { kota: tt.kota || 'Banyuwangi', tanggal: tglPanjang(tt.tanggal || per.sampai), diketahui: Lr.DIKETAHUI, kiri: { jab: Lr.JAB_KIRI, nama: tt.direktur || '' }, kanan: { jab: Lr.JAB_KANAN, nama: tt.finance || '' } } : null,
+      catatan: dl.catatan !== 'TIDAK' ? 'Hanya trip yang rekapnya sudah difinalisasi. Operasional = jumlah rincian biaya operasional bulan ini.' : '' };
+  }
+
+  // ---------- Report: margin per bagian & per tab, pemesanan per kategori, pemesan & CS terbanyak (v2.2) ----------
+  /** opsi: {periode:'YYYY-MM'|'YYYY', draft: true = ikut hitung rekap yang belum final (estimasi), S, today} */
+  function reportMargin(D, opsi) {
+    opsi = opsi || {}; var S = opsi.S || {}, today = opsi.today || '', per = rentangPeriode(opsi.periode, today), tahun = (per.dari || today).slice(0, 4), L = labelRekap(S);
+    function ambil(dari, sampai) { var r = rekapDaftar(D, { dari: dari, sampai: sampai, S: S, today: today }); return opsi.draft ? r : r.filter(function (x) { return x.kunci; }); }
+    function ringkas(rows) { var t = totalRekap(rows); return { n: t.n, pax: t.pax, penjualan: t.penjualan, pengeluaran: t.pengeluaran, laba: t.laba, margin: t.margin }; }
+    var semua = rekapDaftar(D, { dari: per.dari, sampai: per.sampai, S: S, today: today }), rows = opsi.draft ? semua : semua.filter(function (x) { return x.kunci; });
+    var tabs = tabRekap(D, rows, S);
+    var bagian = ['YB', 'SB'].map(function (b) { return Object.assign({ bagian: b, judul: L[b].L.JUDUL }, ringkas(rows.filter(function (r) { return r.bagian === b; }))); });
+    var perTab = tabs.map(function (t) { return Object.assign({ tab: t.nama, bagian: t.bagian }, ringkas(rows.filter(function (r) { return r.tab === t.nama; }))); });
+    var thn = ambil(tahun + '-01-01', tahun + '-12-31'), bulan = [];
+    for (var m = 1; m <= 12; m++) {
+      var ym = tahun + '-' + pad(m, 2), rb = thn.filter(function (r) { return r.inf.bulan === ym; }), x = { bulan: ym, total: ringkas(rb), YB: ringkas(rb.filter(function (r) { return r.bagian === 'YB'; })), SB: ringkas(rb.filter(function (r) { return r.bagian === 'SB'; })), tab: {} };
+      tabs.forEach(function (t) { x.tab[t.nama] = ringkas(rb.filter(function (r) { return r.tab === t.nama; })); }); bulan.push(x);
+    }
+    // Pemesanan (semua tab, termasuk TWS) berdasarkan tanggal trip pada periode
+    var psn = (D.Pesanan || []).map(function (p) { var i = infoPesanan(p, S); i.p = p; return i; }).filter(function (i) { return dalamRentang(i.mulai, per.dari, per.sampai); });
+    var kat = {}; urutkan(D.Sumber_Tab || [], function (t) { return num(t.Urutan); }).forEach(function (t) { kat[t.Nama] = { tab: t.Nama, n: 0, pax: 0, total: 0, rekap: infoTab(S, t.Nama).rekap }; });
+    psn.forEach(function (i) { var k = kat[i.tab] = kat[i.tab] || { tab: i.tab, n: 0, pax: 0, total: 0, rekap: infoTab(S, i.tab).rekap }; k.n++; k.pax += i.pax; k.total += i.total; });
+    function top(kunciFn, labelFn) {
+      var o = {}; psn.forEach(function (i) { var k = kunciFn(i); if (!k) return; var x = o[k] = o[k] || { kunci: k, label: '', hp: '', n: 0, pax: 0, total: 0, tab: {}, terakhir: '' }; x.n++; x.pax += i.pax; x.total += i.total; x.tab[i.tab] = 1; if (i.mulai >= x.terakhir) { x.terakhir = i.mulai; x.label = labelFn(i); x.hp = i.hp; } });
+      return urutkan(Object.keys(o).map(function (k) { var x = o[k]; x.kategori = Object.keys(x.tab); delete x.tab; return x; }), function (x) { return pad(x.n, 5) + pad(Math.round(x.total / 1000), 12); }, true);
+    }
+    var pelanggan = top(function (i) { return i.hp || normalHeader(i.p.Nama); }, function (i) { return str(i.p.Nama) || '(tanpa nama)'; });
+    var cs = top(function (i) { return normalHeader(i.p.PIC) || 'TANPA PIC'; }, function (i) { return str(i.p.PIC) || 'Tanpa PIC'; });
+    return { periode: per, tahun: tahun, draft: !!opsi.draft, rows: rows, nFinal: semua.filter(function (x) { return x.kunci; }).length, nDraft: semua.filter(function (x) { return !x.kunci; }).length,
+      bagian: bagian, total: ringkas(rows), perTab: perTab, bulan: bulan, kategori: Object.keys(kat).map(function (k) { return kat[k]; }), pemesanan: psn.length, paxPesan: jumlah(psn, function (i) { return i.pax; }),
+      pelanggan: pelanggan.slice(0, 10), pelangganJumlah: pelanggan.length, repeat: pelanggan.filter(function (x) { return x.n > 1; }).length, cs: cs.slice(0, 10) };
+  }
+
+  // ---------- Tim Lapang: jadwal tugas dari manifest & peringatan bentrok (v2.2) ----------
+  /** opsi: {bulan:'YYYY-MM' (kosong = semua), today} → [{id, row, nama, peran, tugas:[…], tampil:[…], n, bentrok:[[a,b]], berikut}] */
+  function jadwalTL(D, S, opsi) {
+    opsi = opsi || {}; var ix = indeks(D), today = opsi.today || '', per = opsi.bulan ? rentangPeriode(opsi.bulan, today) : null, byId = {}, byNama = {};
+    var tl = (D.Tim_Lapang || []).map(function (x) { var t = { id: x.ID_TL, row: x, nama: str(x.Nama), peran: str(x.Peran), aktif: x.Status !== 'Nonaktif', tugas: [] }; byId[t.id] = t; byNama[normalHeader(t.nama)] = t; return t; });
+    (D.Manifest || []).forEach(function (m) {
+      var p = ix.psn[m.ID_Pesanan]; if (!p) return; var inf = infoPesanan(p, S), undang = (parseJson(m.Diundang, []) || []).map(function (e) { return String(e).toLowerCase(); });
+      (parseJson(m.TL, []) || []).forEach(function (x) {
+        var t = (x.id && byId[x.id]) || byNama[normalHeader(x.nama)];
+        if (!t) { t = { id: '', row: null, nama: str(x.nama), peran: str(x.peran), aktif: true, luar: true, tugas: [] }; byNama[normalHeader(t.nama)] = t; tl.push(t); }
+        if (t.tugas.some(function (a) { return a.idPesanan === p.ID_Pesanan; })) return;
+        t.tugas.push({ idPesanan: p.ID_Pesanan, nama: str(p.Nama), trip: str(p.Trip), tab: p.Tab, mulai: inf.mulai, selesai: inf.selesai, jadwal: inf.jadwal, pax: inf.pax, status: m.Status || 'Draft', email: str(x.email).toLowerCase(), diundang: !!(x.email && undang.indexOf(String(x.email).toLowerCase()) > -1), peran: str(x.peran) });
+      });
+    });
+    tl.forEach(function (t) {
+      t.tugas = urutkan(t.tugas, function (a) { return a.mulai || '9999'; });
+      t.tampil = per ? t.tugas.filter(function (a) { return a.mulai && a.mulai <= per.sampai && (a.selesai || a.mulai) >= per.dari; }) : t.tugas;
+      t.bentrok = [];
+      for (var i = 0; i < t.tampil.length; i++) for (var j = i + 1; j < t.tampil.length; j++) { var a = t.tampil[i], b = t.tampil[j]; if (a.mulai && b.mulai && a.mulai <= (b.selesai || b.mulai) && b.mulai <= (a.selesai || a.mulai)) t.bentrok.push([a, b]); }
+      t.n = t.tampil.length; t.berikut = t.tugas.filter(function (a) { return a.selesai && a.selesai >= today; })[0] || null;
+      t.berjalan = t.tugas.filter(function (a) { return a.mulai && a.mulai <= today && a.selesai >= today; })[0] || null;
+    });
+    return urutkan(tl, function (t) { return (t.aktif ? '0' : '1') + pad(999 - t.n, 3) + t.nama; });
+  }
+
+  // ---------- Pengaturan dokumen: kop & tata letak (v2.2) ----------
+  function dokSetelan(S, jenis) {
+    S = S || {}; var simpan = parseJson(S.DOK, {}) || {}, kopU = Object.assign({}, DOK_DEFAULT.kop, simpan.kop || {}), d = Object.assign(salin(DOK_DEFAULT[jenis] || {}), simpan[jenis] || {});
+    function pilih(k, def) { var v = str(d[k]) || str(kopU[k]) || str(def); return v === '-' ? '' : v; }
+    var logo = str(d.logo) || str(kopU.logo) || str(S.LOGO_URL) || 'assets/logo-yb.png';
+    var kop = { nama: pilih('nama', S.PT_NAMA || S.APP_NAMA), merek: pilih('merek', S.PT_MEREK), alamat: pilih('alamat', S.PT_ALAMAT), telp: pilih('telp', S.PT_TELP), email: pilih('email', S.PT_EMAIL), web: pilih('web', S.PT_WEB),
+      ig: str(S.PT_IG), wa: str(S.PT_WA), logo: logo === 'TIDAK' ? '' : logo, posisi: str(d.posisi) || str(kopU.posisi) || 'kiri', garis: (str(d.garis) || str(kopU.garis) || 'YA') !== 'TIDAK', warna: str(d.warna) || str(kopU.warna) || paletAktif(S).primary };
+    kop.kontak = [kop.telp ? 'Telp. ' + kop.telp : '', kop.email, kop.web].filter(Boolean).join('  ·  ');
+    var uk = KERTAS[d.kertas] ? d.kertas : 'A4', wh = KERTAS[uk], lanskap = d.arah === 'lanskap';
+    d.kop = kop; d.tampilKop = d.tampilKop !== 'TIDAK'; d.kertas = uk; d.ukuran = lanskap ? [wh[1], wh[0]] : wh.slice(); d.lanskap = lanskap; d.skala = Math.max(0.8, Math.min(1.3, (num(d.huruf) || 100) / 100)); d.warna = kop.warna;
+    if (jenis === 'penjualan') { var lb = d.label || {}; d.labelYB = Object.assign({}, LAP_LABEL_DEFAULT.YB, lb.YB || {}); d.labelSB = Object.assign({}, LAP_LABEL_DEFAULT.SB, lb.SB || {}); }
+    if (jenis === 'labarugi') d.L = Object.assign({}, LR_LABEL_DEFAULT, d.label || {});
+    return d;
+  }
+
+  // ---------- Migrasi data v2.1 → v2.2 (idempoten; dijalankan setup/boot pertama setelah update) ----------
+  /** opsi.lewatiRekap = true → hanya akun (Database Pemesanan belum terbaca); rekap dimigrasi pada percobaan berikutnya. */
+  function migrasi22(tx, opsi) {
+    opsi = opsi || {}; var S = tx.S(), hasil = [];
+    if (S.DATA_VERSI === '2.2.0') return { jalan: false, hasil: hasil, ubahAkun: false };
+    // 1) Pengguna: Finance & Admin → Admin, pengelola → Superadmin, username dari email, jabatan = label TTD lama
+    var dipakai = {}; tx.all('Pengguna').forEach(function (u) { if (str(u.Username)) dipakai[str(u.Username).toLowerCase()] = 1; });
+    var users = urutkan(tx.all('Pengguna'), function (u) { return str(u.Dibuat) + u.ID_Pengguna; }), adaSuper = false, nUbah = 0;
+    users.forEach(function (u) {
+      var jadi = u.Pengelola === 'YA' || u.Peran === 'Superadmin' ? 'Superadmin' : 'Admin', patch = {};
+      if (u.Peran !== jadi) patch.Peran = jadi; if ((jadi === 'Superadmin' ? 'YA' : 'TIDAK') !== u.Pengelola) patch.Pengelola = jadi === 'Superadmin' ? 'YA' : 'TIDAK';
+      if (!str(u.Username)) {
+        var dasar = String(u.Email || u.Nama || 'admin').toLowerCase().split('@')[0].replace(/[^a-z0-9._-]+/g, '').replace(/^[^a-z0-9]+/, '').slice(0, 24); if (dasar.length < 3) dasar = (dasar + 'admin').slice(0, 5);
+        var un = dasar, n = 1; while (dipakai[un]) { n++; un = dasar + n; } dipakai[un] = 1; patch.Username = un;
+      }
+      if (!str(u.Jabatan)) patch.Jabatan = str(S.INV_TTD_LABEL) || 'Finance';
+      if (jadi === 'Superadmin' && u.Status === 'Aktif') adaSuper = true;
+      if (Object.keys(patch).length) { tx.update('Pengguna', u.ID_Pengguna, patch); nUbah++; }
+    });
+    if (!adaSuper) { var calon = users.filter(function (u) { return u.Status === 'Aktif'; })[0]; if (calon) { tx.update('Pengguna', calon.ID_Pengguna, { Peran: 'Superadmin', Pengelola: 'YA' }); hasil.push(calon.Nama + ' dijadikan Superadmin'); nUbah++; } }
+    if (nUbah) hasil.push(nUbah + ' akun disesuaikan (peran Superadmin/Admin, username, jabatan)');
+    var ubahAkun = nUbah > 0;
+    tx.all('CRM_Kontak').filter(function (k) { return /^Tim (Admin|Finance|Superadmin)$/.test(k.Segmen || ''); }).forEach(function (k) { tx.update('CRM_Kontak', k[SKEMA.CRM_Kontak.key], { Segmen: 'Tim Kantor' }); });
+    if (opsi.lewatiRekap) { if (hasil.length) tx.log('Migrasi akun ke v2.2.0', 'Sistem', 'Migrasi', hasil.join(' · ')); return { jalan: true, hasil: hasil, ubahAkun: ubahAkun, tertunda: true }; }
+    // 2) Rekap per pesanan (v2.1) → rekap per kloter: tambahan → angka manual, kunci → final bila semua pesanan kloter terkunci
+    var ix = indeks(tx.D), grup = {}, lama = tx.all('Rekap');
+    lama.forEach(function (r) {
+      var p = ix.psn[r.ID_Pesanan], sp = r.Status === 'Terkunci' ? parseJson(r.Snapshot, null) : null, src = p || (sp && sp.p); if (!src || !infoTab(S, src.Tab).rekap) return;
+      var inf = infoPesanan(src, S), k = kunciKloter(src.Tab, src.Trip, inf.mulai, src.ID_Pesanan || r.ID_Pesanan), id = idKloter(k);
+      (grup[id] = grup[id] || { id: id, tab: str(src.Tab), trip: str(src.Trip), mulai: inf.mulai, rows: [] }).rows.push({ r: r, p: p, sp: sp, inf: inf });
+    });
+    var kl = peta(kloterSemua(tx.D, S, tx.today()), 'id'), nK = 0, nF = 0;
+    Object.keys(grup).forEach(function (id) {
+      if (tx.get('Rekap_Kloter', id)) return;
+      var g = grup[id], k = kl[id], b = infoTab(S, g.tab).bagian, tamb = {}, manual = {};
+      g.rows.forEach(function (x) { (parseJson(x.r.Tambahan, []) || []).forEach(function (t) { var kk = kolomValid(b, t.kolom) || kolomCadangan(b); tamb[kk] = (tamb[kk] || 0) + num(t.nominal); }); });
+      Object.keys(tamb).forEach(function (kk) { manual[kk] = Math.round(num(k && k.kolAuto[kk]) + tamb[kk]); });
+      var anggota = k ? k.anggota.map(function (a) { return a.id; }) : [], terkunci = g.rows.filter(function (x) { return x.r.Status === 'Terkunci'; });
+      var semuaKunci = terkunci.length === g.rows.length && anggota.every(function (idp) { return g.rows.some(function (x) { return x.r.ID_Pesanan === idp && x.r.Status === 'Terkunci'; }); });
+      var kapal = (g.rows.filter(function (x) { return str(x.r.Kapal); })[0] || { r: {} }).r.Kapal || '';
+      var row = { ID_Kloter: id, Tab: g.tab, Trip: g.trip, Tgl_Mulai: g.mulai, Bagian: b, Kode_Trip: g.rows.length === 1 && (!k || k.anggota.length === 1) ? str(g.rows[0].r.Kode_Trip) : '', Kapal: str(kapal), Manual: JSON.stringify(manual), Status: 'Draft',
+        Catatan: g.rows.map(function (x) { return str(x.r.Catatan); }).filter(Boolean).join(' · ').slice(0, 400),
+        Riwayat: JSON.stringify([{ w: tx.now(), o: 'Sistem', a: 'Migrasi v2.2', k: g.rows.length + ' rekap per pesanan digabung' + (terkunci.length && !semuaKunci ? ' · sebagian dulu terkunci — periksa lalu finalisasi' : '') }]), Diperbarui: tx.now() };
+      if (semuaKunci) {
+        var kol = {}, jual = 0, peng = 0, laba = 0, qty = 0, harga = {}, pics = {}, sel = g.mulai, ang = [];
+        g.rows.forEach(function (x) {
+          var sp = x.sp || {}, pp = sp.p || {}; Object.keys(sp.kol || {}).forEach(function (kk) { kol[kk] = (kol[kk] || 0) + num(sp.kol[kk]); });
+          jual += num(sp.penjualan); peng += num(sp.pengeluaran); laba += num(sp.laba); qty += num(pp.Pax); if (num(pp.Harga)) harga[num(pp.Harga)] = 1; if (str(pp.PIC)) pics[str(pp.PIC)] = 1;
+          if (tgl(pp.Tgl_Selesai) > sel) sel = tgl(pp.Tgl_Selesai); ang.push({ id: x.r.ID_Pesanan, nama: str(pp.Nama), pax: num(pp.Pax), penjualan: num(sp.penjualan), pic: str(pp.PIC) });
+        });
+        var hl = Object.keys(harga), pl = Object.keys(pics), kode = ang.length === 1 ? str((g.rows[0].sp || {}).kode) : (k ? k.kodeAuto : g.trip);
+        var snap = { tab: g.tab, trip: g.trip, mulai: g.mulai, selesai: sel, bagian: b, kode: kode, kapal: str(kapal), pic: pl.length === 1 ? pl[0] : pl.length ? 'All CS' : '', qty: qty, price: hl.length === 1 ? num(hl[0]) : 0,
+          kol: kol, kolAuto: kol, manual: {}, penjualan: jual, pengeluaran: peng, laba: laba, budgetKalkulasi: 0, anggota: ang };
+        Object.assign(row, { Status: 'Final', Snapshot: JSON.stringify(snap), Penjualan_Final: jual, Pengeluaran_Final: peng, Laba_Final: laba, Final_Oleh: str(g.rows[0].r.Dikunci_Oleh) || 'Migrasi', Tgl_Final: str(g.rows[0].r.Tgl_Kunci) || tx.now() });
+        nF++;
+      }
+      tx.insert('Rekap_Kloter', row); nK++;
+    });
+    if (nK) hasil.push(nK + ' kloter rekap dibuat dari rekap lama (' + nF + ' final)');
+    tx.setS('DATA_VERSI', '2.2.0');
+    tx.log('Migrasi data ke v2.2.0', 'Sistem', 'Migrasi', hasil.join(' · ') || 'Tidak ada data lama yang perlu diubah');
+    return { jalan: true, hasil: hasil, ubahAkun: ubahAkun };
+  }
+
   // ---------- Dashboard ----------
   function dashboard(D, opsi) {
     opsi = opsi || {}; var S = opsi.S || {}, today = opsi.today, bln = today.slice(0, 7), ix = indeks(D);
@@ -893,10 +1209,10 @@ var YX = (function () {
       var m = ix.mnf[i.id]; if (h >= 0 && h <= 7 && (!m || m.Status !== 'Terbit')) aksi.push({ jenis: 'manifest', i: i, h: h, label: m && m.Status === 'Berubah' ? 'Manifest berubah, perlu terbit ulang' : 'Manifest belum diterbitkan', go: 'manifest/' + i.id, peran: 'Admin' });
     });
     rk.forEach(function (r) {
-      if (!r.kunci && r.selesai && r.status === 'Draft' && r.inf.mulai >= tambahHari(today, -45)) aksi.push({ jenis: 'rekap', i: r.inf, r: r, h: selisihHari(today, r.inf.selesai), label: 'Trip selesai — lengkapi rekap lalu ajukan', go: 'rekap?id=' + r.id, peran: 'Admin' });
-      if (r.status === 'Siap Dicek') aksi.push({ jenis: 'kunci', i: r.inf, r: r, h: 0, label: 'Rekap siap dicek — kunci margin', go: 'rekap?id=' + r.id, peran: 'Finance' });
+      if (!r.kunci && r.selesai && r.inf.mulai >= tambahHari(today, -45)) aksi.push({ jenis: 'rekap', i: Object.assign({}, r.inf, { p: r.p }), r: r, h: selisihHari(today, r.inf.selesai), label: 'Trip selesai — cek rekap lalu finalisasi', go: 'rekap?bulan=' + r.inf.bulan + '&id=' + r.id, peran: 'Admin' });
+      if (r.kunci && r.anggotaBaru && r.anggotaBaru.length) aksi.push({ jenis: 'rekap', i: Object.assign({}, r.inf, { p: r.p }), r: r, h: 0, label: r.anggotaBaru.length + ' pesanan baru belum masuk rekap final', go: 'rekap?bulan=' + r.inf.bulan + '&id=' + r.id, peran: 'Admin' });
     });
-    tg.forEach(function (t) { if (t.telat || (t.dekat && t.hari <= 3)) aksi.push({ jenis: 'tagihan', i: t.inf, t: t, h: t.hari, label: t.telat ? 'Tagihan lewat jatuh tempo' : 'Pelunasan jatuh tempo H-' + t.hari, go: 'tagihan?id=' + t.id, peran: 'Finance' }); });
+    tg.forEach(function (t) { if (t.telat || (t.dekat && t.hari <= 3)) aksi.push({ jenis: 'tagihan', i: t.inf, t: t, h: t.hari, label: t.telat ? 'Tagihan lewat jatuh tempo' : 'Pelunasan jatuh tempo H-' + t.hari, go: 'tagihan?id=' + t.id, peran: 'Admin' }); });
     var tren = []; for (var k = -5; k <= 0; k++) {
       var b = geserBulan(bln, k), rows = rk.filter(function (r) { return r.inf.bulan === b; });
       tren.push({ label: BLN[Number(b.slice(5, 7)) - 1], bulan: b, a: jumlah(rows, function (r) { return r.penjualan; }), b: jumlah(rows, function (r) { return r.pengeluaran; }), kini: k === 0, final: rows.filter(function (r) { return r.kunci; }).length, n: rows.length });
@@ -908,7 +1224,7 @@ var YX = (function () {
       pesananBaru: semua.filter(function (i) { return i.tglPesan && i.tglPesan >= tambahHari(today, -29); }).length,
       sisaTagihan: jumlah(belum, function (t) { return t.sisa; }), belumLunas: belum.length, telat: belum.filter(function (t) { return t.telat; }).length,
       marginBulan: totalRekap(rkBln), terkunciBulan: rkBln.filter(function (r) { return r.kunci; }).length,
-      siapDicek: rk.filter(function (r) { return r.status === 'Siap Dicek'; }).length, rugi: rk.filter(function (r) { return r.rugi && r.inf.mulai >= tambahHari(today, -90); }),
+      siapDicek: 0, rekapDraft: rk.filter(function (r) { return !r.kunci && r.selesai; }).length, rugi: rk.filter(function (r) { return r.rugi && r.inf.mulai >= tambahHari(today, -90); }),
       aksi: urutkan(aksi, function (a) { return a.h; }), tren: tren,
       mendatang: urutkan(semua.filter(function (i) { return i.mulai && i.selesai >= today; }), function (i) { return i.mulai + i.p.Nama; }).slice(0, 10),
       berjalan: semua.filter(function (i) { return i.status === 'Berjalan'; })
@@ -926,22 +1242,23 @@ var YX = (function () {
   }
 
   /**
-   * Tata letak rekap mengikuti template "Dummy Rekapitulasi": judul besar (YUKBANYUWANGI) lalu satu tabel
-   * per tab master data (KLB, OT Sunrise Boat, Private SB, …). Kolom tiap tabel mengikuti jenis tab
-   * (YB: KEND, BBM, HOTEL… · SB: KAPTEN & ABK, BBM OLI…). Dipakai penulis Google Sheet di server DAN
-   * ekspor Excel di browser agar hasilnya identik. Hasil: {sel:[{r,c,v,f,g}], gabung:[[r1,c1,r2,c2]], blok, baris, kolom, lebar}.
-   * g (gaya): judul | sub (nama tab) | kO kP kH kG kK kM kW (kepala) | no | teks | angka | uang | uangH | persen | kosong
+   * Tata letak rekap (v2.2) mengikuti "Dummy Rekapitulasi": dua bagian — YUKBANYUWANGI (tab ber-kolom YB, mis.
+   * OT Darat, KLB, Private YB) lalu SUNRISE BOAT (tab ber-kolom SB). Di tiap bagian: kepala 2 baris, baris kloter
+   * dikelompokkan per tab (urutan tab = urutan di Database Pemesanan, kloter urut tanggal), 1 baris kosong pemisah
+   * antar-tab, lalu satu baris TOTAL. Dipakai penulis Google Sheet di server DAN ekspor Excel/PDF di browser.
+   * data = dataRekapSheet() · Hasil: {sel:[{r,c,v,f,g}], gabung:[[r1,c1,r2,c2]], blok, baris, kolom, lebar}
+   * g (gaya): judul | kO kP kH kG kK kM kW (kepala) | no | teks | angka | uang | uangH | persen | kosong | total | totalUang | totalPersen
    */
   function tataRekap(data, L) {
     var sel = [], gabung = [], blok = [], r = 0, maksK = 10;
     function put(rr, c, v, g, f) { sel.push({ r: rr, c: c, v: v == null ? '' : v, g: g || 'teks', f: f || '' }); }
     function huruf(c) { var s2 = ''; c += 1; while (c > 0) { var m = (c - 1) % 26; s2 = String.fromCharCode(65 + m) + s2; c = Math.floor((c - 1) / 26); } return s2; }
     function A1(c, rr) { return huruf(c) + (rr + 1); }
-    put(r, 0, L.JUDUL || 'YUKBANYUWANGI', 'judul'); gabung.push([r, 0, r, 1]); r += 2;
-    ((data && data.tabs) || []).forEach(function (tb) {
-      var b = tb.bagian === 'SB' ? 'SB' : 'YB', lb = L[b].L, kol = tb.kolom && tb.kolom.length ? tb.kolom : L[b].kolom, rows = tb.rows || [], h1, h2, yb = b === 'YB';
+    ((data && data.bagian) || []).forEach(function (bg, bi) {
+      var b = bg.bagian === 'SB' ? 'SB' : 'YB', lb = L[b].L, kol = bg.kolom && bg.kolom.length ? bg.kolom : L[b].kolom, yb = b === 'YB', h1, h2;
       var nK = kol.length, cP = 6 + nK, cL = cP + 1, cM = cP + 2, cR = cP + 3; maksK = Math.max(maksK, nK);
-      put(r, 0, String(tb.nama || '').toUpperCase(), 'sub'); gabung.push([r, 0, r, 1]); r += 1; h1 = r; h2 = r + 1;
+      if (bi) r += 2;
+      put(r, 0, bg.judul || lb.JUDUL, 'judul'); gabung.push([r, 0, r, 1]); r += 1; h1 = r; h2 = r + 1;
       [[0, lb.NO], [1, lb.KODE], [2, lb.QTY], [3, lb.PIC], [4, lb.PRICE]].forEach(function (x) { put(h1, x[0], x[1], 'kO'); put(h2, x[0], '', 'kO'); gabung.push([h1, x[0], h2, x[0]]); });
       put(h1, 5, lb.PENJUALAN, yb ? 'kH' : 'kG'); put(h2, 5, '', yb ? 'kH' : 'kG'); gabung.push([h1, 5, h2, 5]);
       var adaHpp = !!str(lb.HPP), warnaSB = ['kP', 'kO', 'kO', 'kO', 'kO', 'kP', 'kO', 'kO', 'kP', 'kO'];
@@ -951,30 +1268,40 @@ var YX = (function () {
       put(h1, cL, lb.LABA, yb ? 'kO' : 'kK'); put(h2, cL, '', yb ? 'kO' : 'kK'); gabung.push([h1, cL, h2, cL]);
       put(h1, cM, lb.MARGIN_A, yb ? 'kO' : 'kK'); put(h2, cM, lb.MARGIN_B, yb ? 'kO' : 'kK');
       put(h1, cR, lb.RATAAN_A, yb ? 'kO' : 'kK'); put(h2, cR, lb.RATAAN_B, yb ? 'kO' : 'kK');
-      r += 2;
-      if (!rows.length) { put(r, 0, '', 'no'); put(r, 1, 'Belum ada trip di bulan ini', 'kosong'); }
-      rows.forEach(function (x, i) {
-        var rr = r + i;
-        put(rr, 0, i + 1, 'no'); put(rr, 1, x.kode, 'teks'); put(rr, 2, x.qty, 'angka'); put(rr, 3, x.pic, 'teks'); put(rr, 4, x.price, 'uang');
-        put(rr, 5, num(x.qty) * num(x.price), 'uang', '=' + A1(2, rr) + '*' + A1(4, rr));
-        var peng = 0; kol.forEach(function (k, j) { var v = num((x.kol || {})[k.k]); peng += v; put(rr, 6 + j, v || '', 'uang'); });
-        var jual = num(x.qty) * num(x.price), laba = jual - peng;
-        put(rr, cP, peng, 'uangH', '=SUM(' + A1(6, rr) + ':' + A1(cP - 1, rr) + ')');
-        put(rr, cL, laba, 'uang', '=' + A1(5, rr) + '-' + A1(cP, rr));
-        put(rr, cM, laba, 'uang', '=' + A1(cL, rr));
-        put(rr, cR, jual ? laba / jual : 0, 'persen', '=IFERROR(' + A1(cM, rr) + '/' + A1(5, rr) + ',0)');
+      r += 2; var awal = r, no = 0, grup = (bg.grup || []).filter(function (gp) { return (gp.rows || []).length; });
+      if (!grup.length) { put(r, 0, '', 'no'); put(r, 1, 'Belum ada trip di bulan ini', 'kosong'); r += 1; }
+      grup.forEach(function (gp, gi) {
+        if (gi) r += 1;                                                     // 1 baris kosong pemisah antar-tab
+        gp.rows.forEach(function (x) {
+          var rr = r; no++; r++;
+          var jual = num(x.penjualan), pakaiRumus = num(x.price) > 0 && num(x.qty) * num(x.price) === jual;
+          put(rr, 0, no, 'no'); put(rr, 1, x.kode, 'teks'); put(rr, 2, x.qty, 'angka'); put(rr, 3, x.pic, 'teks'); put(rr, 4, x.price || '', 'uang');
+          put(rr, 5, jual, 'uang', pakaiRumus ? '=' + A1(2, rr) + '*' + A1(4, rr) : '');
+          var peng = 0; kol.forEach(function (k, j) { var v = num((x.kol || {})[k.k]); peng += v; put(rr, 6 + j, v || '', 'uang'); });
+          var laba = jual - peng;
+          put(rr, cP, peng, 'uangH', '=SUM(' + A1(6, rr) + ':' + A1(cP - 1, rr) + ')');
+          put(rr, cL, laba, 'uang', '=' + A1(5, rr) + '-' + A1(cP, rr));
+          put(rr, cM, laba, 'uang', '=' + A1(cL, rr));
+          put(rr, cR, jual ? laba / jual : 0, 'persen', '=IFERROR(' + A1(cM, rr) + '/' + A1(5, rr) + ',0)');
+        });
       });
-      blok.push([h1, r + Math.max(rows.length, 1) - 1, cR + 1]);
-      r += Math.max(rows.length, 1) + 2;
+      var akhir = r - 1, tr = r, t = bg.total || {};
+      function jum(c) { return '=SUM(' + A1(c, awal) + ':' + A1(c, Math.max(awal, akhir)) + ')'; }
+      put(tr, 0, '', 'total'); put(tr, 1, 'TOTAL', 'total'); put(tr, 2, num(t.pax), 'total', jum(2)); put(tr, 3, '', 'total'); put(tr, 4, '', 'total');
+      put(tr, 5, num(t.penjualan), 'totalUang', jum(5));
+      kol.forEach(function (k, j) { put(tr, 6 + j, num((t.kol || {})[k.k]), 'totalUang', jum(6 + j)); });
+      put(tr, cP, num(t.pengeluaran), 'totalUang', jum(cP)); put(tr, cL, num(t.laba), 'totalUang', jum(cL)); put(tr, cM, num(t.laba), 'totalUang', jum(cM));
+      put(tr, cR, t.penjualan ? t.laba / t.penjualan : 0, 'totalPersen', '=IFERROR(' + A1(cM, tr) + '/' + A1(5, tr) + ',0)');
+      blok.push([h1, tr, cR + 1]); r = tr + 1;
     });
     var lebar = [5, 70, 7, 13, 12, 14]; for (var j = 0; j < maksK; j++) lebar.push(j < 10 ? [13, 12, 12, 13, 12, 12, 12, 12, 12, 12][j] : 13); lebar.push(15, 15, 14, 10);
     return { sel: sel, gabung: gabung, blok: blok, baris: r, kolom: 10 + maksK, lebar: lebar };
   }
-  /** Urutan tab rekap = urutan tab di Database Pemesanan (+ tab arsip yang sudah hilang dari sheet). */
+  /** Urutan tab satu bagian = urutan tab di Database Pemesanan (+ tab arsip dari kloter final). */
   function tabRekap(D, rows, S) {
     var urut = urutkan(D.Sumber_Tab || [], function (t) { return num(t.Urutan); }).map(function (t) { return t.Nama; }), out = [], ada = {};
-    urut.forEach(function (n) { if (!infoTab(S, n).aktif) return; ada[n] = 1; out.push({ nama: n, bagian: infoTab(S, n).bagian }); });
-    (rows || []).forEach(function (r) { var n = str(r.p.Tab) || 'Lainnya'; if (!ada[n]) { ada[n] = 1; out.push({ nama: n, bagian: r.bagian }); } });
+    urut.forEach(function (n) { var it = infoTab(S, n); if (!it.aktif || !it.rekap) return; ada[n] = 1; out.push({ nama: n, bagian: it.bagian }); });
+    (rows || []).forEach(function (r) { var n = str(r.tab) || 'Lainnya'; if (!ada[n]) { ada[n] = 1; out.push({ nama: n, bagian: r.bagian }); } });
     return out;
   }
 
@@ -985,7 +1312,6 @@ var YX = (function () {
   var FIELD_PESANAN = ['No', 'Nama', 'PIC', 'No_HP', 'Pax', 'Trip', 'Tgl_Mulai', 'Tgl_Selesai', 'Asal', 'Sumber_Info', 'Email', 'Instagram', 'Penjemputan', 'Lokasi_Drop', 'Harga', 'Total', 'DP', 'Sisa', 'Setoran', 'Link_Bukti_TF', 'Link_Itinerary', 'Link_Kalkulasi', 'Tgl_Pesan'];
   function kolomTab(tx, tab) { var t = tx.get('Sumber_Tab', tab); if (!t) throw salah('Kategori "' + tab + '" tidak ada di spreadsheet sumber. Muat ulang data lalu coba lagi.'); return parseJson(t.Kolom, []) || []; }
   function pesananAda(tx, id) { var p = tx.get('Pesanan', id); if (!p) throw salah('Pesanan tidak ditemukan di spreadsheet sumber (mungkin baris sudah dihapus). Muat ulang data.'); return p; }
-  function rekapTerkunci(tx, id) { var r = tx.get('Rekap', id); return !!(r && r.Status === 'Terkunci'); }
   function jobRekapSheet(tx, inf) { if (inf && inf.bulan && tx.S().REKAP_SHEET_AKTIF === 'YA') tx.job('REKAP_SHEET', inf.bulan, {}); }
   function jobKalender(tx) { tx.job('KAL_SINKRON', 'semua', {}); }
 
@@ -1020,7 +1346,7 @@ var YX = (function () {
     if (lama) { hasil = tx.update('Pesanan', lama.ID_Pesanan, row); tx.log('Ubah pesanan', 'Pesanan', hasil.ID_Pesanan, tab + ' · ' + nama); }
     else { row.Rumus = ''; row.H = ''; hasil = tx.insert('Pesanan', row); tx.log('Tambah pesanan', 'Pesanan', hasil.ID_Pesanan, tab + ' · ' + nama + ' · ' + pax + ' pax'); }
     var inf = infoPesanan(hasil, tx.S());
-    if (rekapTerkunci(tx, hasil.ID_Pesanan)) tx.log('Peringatan: pesanan diubah setelah margin dikunci', 'Rekap', hasil.ID_Pesanan, 'Angka rekap terkunci tidak berubah');
+    if (rekapTerkunci(tx, hasil.ID_Pesanan)) tx.log('Peringatan: pesanan diubah setelah rekap final', 'Rekap', hasil.ID_Pesanan, 'Angka rekap final tidak berubah');
     crmUpsertPesanan(tx, hasil);
     jobKalender(tx); jobRekapSheet(tx, inf);
     if (lama) { var infL = infoPesanan(lama, tx.S()); if (infL.bulan !== inf.bulan) jobRekapSheet(tx, infL); }
@@ -1029,12 +1355,11 @@ var YX = (function () {
   A['pesanan.hapus'] = function (tx, d) {
     var p = pesananAda(tx, d.id), inv = tx.where('Invoice', function (i) { return i.ID_Pesanan === p.ID_Pesanan && i.Status === 'Terbit'; });
     if (inv.length && !d.paksa) throw salah('Pesanan ini sudah punya ' + inv.length + ' invoice terbit. Batalkan invoice dulu atau centang hapus paksa.');
-    if (rekapTerkunci(tx, p.ID_Pesanan) && !d.paksa) throw salah('Margin pesanan ini sudah dikunci Finance — data rekap tetap disimpan. Centang hapus paksa untuk tetap menghapus baris di sheet.');
+    if (rekapTerkunci(tx, p.ID_Pesanan) && !d.paksa) throw salah('Pesanan ini termasuk rekap yang sudah final — angka rekap tetap disimpan. Centang hapus paksa untuk tetap menghapus baris di sheet.');
     var inf = infoPesanan(p, tx.S());
     tx.remove('Pesanan', p.ID_Pesanan);
     tx.where('Kalkulasi_Item', function (i) { return i.ID_Pesanan === p.ID_Pesanan; }).forEach(function (i) { tx.remove('Kalkulasi_Item', i.ID_Item); });
     tx.remove('Kalkulasi', p.ID_Pesanan); tx.remove('Budget_TL', p.ID_Pesanan); tx.remove('Manifest', p.ID_Pesanan); tx.remove('Tagihan', p.ID_Pesanan);
-    if (!rekapTerkunci(tx, p.ID_Pesanan)) tx.remove('Rekap', p.ID_Pesanan);
     jobKalender(tx); jobRekapSheet(tx, inf);
     tx.log('Hapus pesanan (baris sheet)', 'Pesanan', p.ID_Pesanan, p.Tab + ' · ' + p.Nama);
     return ok({ id: p.ID_Pesanan }, 'Baris pesanan dihapus dari Google Sheets.');
@@ -1052,7 +1377,7 @@ var YX = (function () {
   }
   A['kalkulasi.simpan'] = function (tx, d) {
     var p = pesananAda(tx, d.ID_Pesanan), S = tx.S(), inf = infoPesanan(p, S), b = inf.bagian;
-    if (rekapTerkunci(tx, p.ID_Pesanan)) throw salah('Margin trip ini sudah dikunci Finance. Minta Finance membuka kunci dulu.');
+    if (rekapTerkunci(tx, p.ID_Pesanan)) throw salah('Rekap trip ini sudah final. Buka finalisasi di menu Rekapitulasi dulu.');
     var pax = Math.round(num(d.Pax)) || inf.pax || 1;
     var items = (d.items || []).filter(function (i) { return str(i.Uraian); });
     if (!items.length) throw salah('Isi minimal satu item kalkulasi.');
@@ -1077,7 +1402,7 @@ var YX = (function () {
     return ok({ total: tot, pindah: pindah }, 'Kalkulasi tersimpan · total ' + rp(tot) + '.' + (pindah ? ' Item "Ke TL" lama dipindah ke menu Budgeting TL.' : ''));
   };
   A['kalkulasi.hapus'] = function (tx, d) {
-    var id = str(d.id); if (rekapTerkunci(tx, id)) throw salah('Margin sudah dikunci Finance.');
+    var id = str(d.id); if (rekapTerkunci(tx, id)) throw salah('Rekap trip ini sudah final.');
     tx.where('Kalkulasi_Item', function (i) { return i.ID_Pesanan === id; }).forEach(function (i) { tx.remove('Kalkulasi_Item', i.ID_Item); });
     tx.remove('Kalkulasi', id); var p = tx.get('Pesanan', id); if (p) jobRekapSheet(tx, infoPesanan(p, tx.S()));
     tx.log('Hapus kalkulasi', 'Kalkulasi', id, ''); return ok({ id: id }, 'Kalkulasi dihapus.');
@@ -1171,68 +1496,87 @@ var YX = (function () {
     return ok({ diundang: gabung }, baru.length + ' email Tim Lapang diundang ke event Google Calendar.');
   };
 
-  // ---------- Rekapitulasi ----------
-  function pastikanRekap(tx, p) {
-    var r = tx.get('Rekap', p.ID_Pesanan); if (r) return r;
-    return tx.insert('Rekap', { ID_Pesanan: p.ID_Pesanan, Bagian: infoPesanan(p, tx.S()).bagian, Tambahan: '[]', Status: 'Draft', Riwayat: '[]', Diperbarui: tx.now() });
+  // ---------- Rekapitulasi per kloter (v2.2) ----------
+  function cariKloter(tx, id) {
+    var S = tx.S(), r = kloterSemua(tx.D, S, tx.today()).filter(function (x) { return x.id === id; })[0];
+    if (!r) throw salah('Data rekap tidak ditemukan — mungkin pesanannya sudah dipindah tanggal/jenis trip atau dihapus. Muat ulang data.');
+    return r;
+  }
+  function pastikanKloter(tx, r) {
+    var row = tx.get('Rekap_Kloter', r.id); if (row) return row;
+    return tx.insert('Rekap_Kloter', { ID_Kloter: r.id, Tab: r.tab, Trip: r.trip, Tgl_Mulai: r.inf.mulai, Bagian: r.bagian, Manual: '{}', Status: 'Draft', Riwayat: '[]', Diperbarui: tx.now() });
   }
   function riwayat(tx, r, aksi, ket) { var h = parseJson(r.Riwayat, []) || []; h.push({ w: tx.now(), o: tx.user.nama, a: aksi, k: ket || '' }); return JSON.stringify(h.slice(-40)); }
-  A['rekap.simpan'] = function (tx, d) {
-    var p = pesananAda(tx, d.ID_Pesanan), r = pastikanRekap(tx, p), S = tx.S(), inf = infoPesanan(p, S), b = inf.bagian;
-    if (r.Status === 'Terkunci') throw salah('Margin sudah dikunci Finance — tidak bisa diubah.');
-    var t = (d.Tambahan || []).filter(function (x) { return str(x.uraian) || num(x.nominal); }).map(function (x, i) {
-      if (!str(x.uraian)) throw salah('Uraian tambahan baris ' + (i + 1) + ' wajib diisi.');
-      if (!num(x.nominal)) throw salah('Nominal "' + str(x.uraian) + '" wajib diisi.');
-      return { id: str(x.id) || 'T' + (i + 1), kolom: kolomValid(b, x.kolom) || kolomCadangan(b), jenis: JENIS_TAMBAHAN.indexOf(x.jenis) > -1 ? x.jenis : 'Lainnya', uraian: str(x.uraian), nominal: Math.round(num(x.nominal)), tgl: tgl(x.tgl) || tx.today(), oleh: str(x.oleh) || tx.user.nama };
-    });
-    var patch = { Bagian: b, Tambahan: JSON.stringify(t), Kode_Trip: str(d.Kode_Trip) === inf.kode ? '' : str(d.Kode_Trip), Kapal: str(d.Kapal), Catatan: str(d.Catatan), Diperbarui: tx.now() };
-    patch.Riwayat = riwayat(tx, r, 'Ubah rekap', t.length + ' pengeluaran tambahan · ' + rp(jumlah(t, function (x) { return x.nominal; })));
-    tx.update('Rekap', p.ID_Pesanan, patch); jobRekapSheet(tx, inf);
-    tx.log('Ubah rekap trip', 'Rekap', p.ID_Pesanan, p.Nama + ' · ' + t.length + ' tambahan');
-    return ok(tx.get('Rekap', p.ID_Pesanan), 'Rekap tersimpan.');
-  };
-  A['rekap.ajukan'] = function (tx, d) {
-    var p = pesananAda(tx, d.ID_Pesanan), r = pastikanRekap(tx, p); if (r.Status === 'Terkunci') throw salah('Sudah dikunci.');
-    var S = tx.S(), today = tx.today(), ix = indeks(tx.D), rk = rekapPesanan(tx.D, ix, p, S, today);
-    if (!rk.adaKalkulasi && !rk.tambahan.length) throw salah('Isi kalkulasi atau pengeluaran tambahan dulu sebelum mengajukan.');
-    tx.update('Rekap', p.ID_Pesanan, { Status: 'Siap Dicek', Diajukan_Oleh: tx.user.nama, Tgl_Ajukan: tx.now(), Catatan: d.Catatan != null ? str(d.Catatan) : r.Catatan, Riwayat: riwayat(tx, r, 'Ajukan ke Finance', str(d.Catatan)), Diperbarui: tx.now() });
-    var v = varsDasar(tx, { tamu: p.Nama, trip: p.Trip, tglTrip: rk.inf.jadwal, oleh: tx.user.nama, penjualan: rp(rk.penjualan), pengeluaran: rp(rk.pengeluaran), margin: rp(rk.laba) + ' (' + Math.round(rk.margin * 1000) / 10 + '%)', lebih: rk.over ? '\n⚠️ Over budget ' + rp(rk.over) : '' });
-    penerimaTim(tx, 'Finance').forEach(function (x) { notif(tx, 'TIM_REKAP_SIAP', x, v, p.ID_Pesanan); });
-    tx.log('Ajukan rekap ke Finance', 'Rekap', p.ID_Pesanan, p.Nama);
-    return ok(tx.get('Rekap', p.ID_Pesanan), 'Rekap ditandai siap dicek. Finance mendapat notifikasi.');
-  };
-  function kunciSatu(tx, id, catatan) {
-    var p = tx.get('Pesanan', id); if (!p) throw salah('Pesanan ' + id + ' tidak ditemukan di sheet.');
-    var r = pastikanRekap(tx, p); if (r.Status === 'Terkunci') return null;
-    var S = tx.S(), rk = rekapPesanan(tx.D, indeks(tx.D), p, S, tx.today());
-    var snap = snapshotRekap(rk);
-    tx.update('Rekap', id, { Status: 'Terkunci', Dikunci_Oleh: tx.user.nama, Tgl_Kunci: tx.now(), Snapshot: JSON.stringify(snap), Penjualan_Final: rk.penjualan, Pengeluaran_Final: rk.pengeluaran, Laba_Final: rk.laba,
-      Riwayat: riwayat(tx, r, 'Kunci margin', str(catatan)), Diperbarui: tx.now() });
-    var v = varsDasar(tx, { tamu: p.Nama, trip: p.Trip, keputusan: 'DIKUNCI', oleh: tx.user.nama, catatan: 'Margin ' + rp(rk.laba) + ' (' + Math.round(rk.margin * 1000) / 10 + '%)' + (catatan ? '\nCatatan: ' + catatan : '') });
-    var peng = tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.Peran === 'Admin' && (!r.Diajukan_Oleh || u.Nama === r.Diajukan_Oleh); });
-    (peng.length ? peng : tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.Peran === 'Admin'; })).forEach(function (u) { notif(tx, 'TIM_REKAP_DIKUNCI', { nama: u.Nama, hp: u.No_WA, email: u.Email }, v, id); });
-    jobRekapSheet(tx, rk.inf);
-    return rk;
+  /** Pesanan termasuk kloter yang sudah FINAL (angka beku) → kalkulasinya tidak boleh diubah. */
+  function rekapTerkunci(tx, idPesanan) {
+    return tx.where('Rekap_Kloter', function (r) { return r.Status === 'Final'; }).some(function (r) { var sp = parseJson(r.Snapshot, null); return !!(sp && (sp.anggota || []).some(function (a) { return a.id === idPesanan; })); });
   }
-  A['rekap.kunci'] = function (tx, d) {
-    var ids = d.ids || (d.ID_Pesanan ? [d.ID_Pesanan] : []); if (!ids.length) throw salah('Pilih rekap yang akan dikunci.');
-    var n = 0, laba = 0; ids.forEach(function (id) { var rk = kunciSatu(tx, id, d.catatan); if (rk) { n++; laba += rk.laba; } });
-    tx.log('Kunci margin', 'Rekap', ids.length === 1 ? ids[0] : ids.length + ' trip', 'Margin ' + rp(laba));
-    return ok({ n: n }, n ? n + ' rekap dikunci ✓ — margin masuk laporan laba rugi.' : 'Semua rekap terpilih sudah terkunci.');
+  function kabariTim(tx, r, keputusan, catatan) {
+    var v = varsDasar(tx, { tamu: r.kode, trip: r.tab, keputusan: keputusan, oleh: tx.user.nama, catatan: catatan || '' });
+    tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.ID_Pengguna !== tx.user.id; }).forEach(function (u) { notif(tx, 'TIM_REKAP_DIKUNCI', { nama: u.Nama, hp: u.No_WA, email: u.Email }, v, r.id); });
+  }
+  /** Simpan isian kloter: angka HPP manual per kolom ({kolom: nilai}; kosong/null = kembali otomatis), kode trip, kapal, catatan. */
+  A['rekap.simpan'] = function (tx, d) {
+    var r = cariKloter(tx, str(d.ID_Kloter)); if (r.kunci) throw salah('Rekap ini sudah difinalisasi — buka finalisasi dulu untuk mengubah.');
+    var row = pastikanKloter(tx, r), b = r.bagian, manual = {};
+    Object.keys(d.Manual || {}).forEach(function (k) {
+      var kk = kolomValid(b, k), v = d.Manual[k]; if (!kk) return;
+      if (v === '' || v === null || v === undefined) return;
+      var n = Math.round(num(v)); if (n < 0) throw salah('Nilai kolom ' + (POLA_KUSTOM.test(kk) ? kk.slice(2) : kk) + ' tidak boleh negatif.');
+      manual[kk] = n;
+    });
+    var kodeBaru = str(d.Kode_Trip);
+    var patch = { Tab: r.tab, Trip: r.trip, Tgl_Mulai: r.inf.mulai, Bagian: b, Manual: JSON.stringify(manual), Kode_Trip: kodeBaru === r.kodeAuto ? '' : kodeBaru, Kapal: str(d.Kapal), Catatan: str(d.Catatan), Diperbarui: tx.now() };
+    var n = Object.keys(manual).length;
+    patch.Riwayat = riwayat(tx, row, 'Ubah rekap', n ? n + ' kolom HPP diisi manual' : 'HPP otomatis dari kalkulasi');
+    tx.update('Rekap_Kloter', r.id, patch); jobRekapSheet(tx, r.inf);
+    tx.log('Ubah rekap trip', 'Rekap', r.id, r.kode + (n ? ' · ' + n + ' kolom manual' : ''));
+    return ok(tx.get('Rekap_Kloter', r.id), 'Rekap tersimpan.');
+  };
+  function finalSatu(tx, id, catatan) {
+    var r = cariKloter(tx, id); if (r.kunci) return null;
+    if (!r.anggota.length) throw salah('Kloter ' + r.kode + ' tidak punya pesanan.');
+    var row = pastikanKloter(tx, r), snap = snapshotKloter(r);
+    tx.update('Rekap_Kloter', id, { Status: 'Final', Final_Oleh: tx.user.nama, Tgl_Final: tx.now(), Snapshot: JSON.stringify(snap), Penjualan_Final: r.penjualan, Pengeluaran_Final: r.pengeluaran, Laba_Final: r.laba,
+      Tab: r.tab, Trip: r.trip, Tgl_Mulai: r.inf.mulai, Bagian: r.bagian, Riwayat: riwayat(tx, row, 'Finalisasi', str(catatan)), Diperbarui: tx.now() });
+    kabariTim(tx, r, 'DIFINALISASI', 'Margin ' + rp(r.laba) + ' (' + Math.round(r.margin * 1000) / 10 + '%)' + (catatan ? '\nCatatan: ' + catatan : ''));
+    jobRekapSheet(tx, r.inf);
+    return r;
+  }
+  A['rekap.final'] = function (tx, d) {
+    var ids = d.ids || (d.ID_Kloter ? [d.ID_Kloter] : []); if (!ids.length) throw salah('Pilih rekap yang akan difinalisasi.');
+    var n = 0, laba = 0; ids.forEach(function (id) { var r = finalSatu(tx, str(id), d.catatan); if (r) { n++; laba += r.laba; } });
+    tx.log('Finalisasi rekap', 'Rekap', ids.length === 1 ? ids[0] : ids.length + ' kloter', 'Margin ' + rp(laba));
+    return ok({ n: n }, n ? n + ' rekap difinalisasi ✓ — angka dibekukan & masuk laporan keuangan.' : 'Semua rekap terpilih sudah final.');
   };
   A['rekap.buka'] = function (tx, d) {
-    var r = tx.get('Rekap', d.ID_Pesanan); if (!r || r.Status !== 'Terkunci') throw salah('Rekap ini tidak sedang terkunci.');
-    var alasan = str(d.alasan); if (alasan.length < 5) throw salah('Tuliskan alasan membuka kunci (min. 5 karakter).');
-    if (!tx.get('Pesanan', d.ID_Pesanan)) throw salah('Baris pesanan sudah tidak ada di sheet — rekap terkunci ini dipertahankan sebagai arsip.');
-    tx.update('Rekap', d.ID_Pesanan, { Status: 'Draft', Snapshot: '', Penjualan_Final: 0, Pengeluaran_Final: 0, Laba_Final: 0, Dikunci_Oleh: '', Tgl_Kunci: '', Riwayat: riwayat(tx, r, 'Buka kunci', alasan), Diperbarui: tx.now() });
-    var p = tx.get('Pesanan', d.ID_Pesanan), v = varsDasar(tx, { tamu: p.Nama, trip: p.Trip, keputusan: 'DIBUKA KEMBALI', oleh: tx.user.nama, catatan: 'Alasan: ' + alasan });
-    tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.Peran === 'Admin'; }).forEach(function (u) { notif(tx, 'TIM_REKAP_DIKUNCI', { nama: u.Nama, hp: u.No_WA, email: u.Email }, v, d.ID_Pesanan); });
-    jobRekapSheet(tx, infoPesanan(p, tx.S()));
-    tx.log('Buka kunci margin', 'Rekap', d.ID_Pesanan, alasan);
-    return ok(tx.get('Rekap', d.ID_Pesanan), 'Kunci dibuka. Admin bisa memperbaiki rekap lagi.');
+    var row = tx.get('Rekap_Kloter', str(d.ID_Kloter)); if (!row || row.Status !== 'Final') throw salah('Rekap ini tidak sedang final.');
+    var alasan = str(d.alasan); if (alasan.length < 5) throw salah('Tuliskan alasan membuka finalisasi (min. 5 karakter).');
+    var sp = parseJson(row.Snapshot, {}) || {}, adaPesanan = (sp.anggota || []).some(function (a) { return tx.get('Pesanan', a.id); });
+    if (!adaPesanan) throw salah('Semua pesanan kloter ini sudah tidak ada di sheet — rekap final dipertahankan sebagai arsip.');
+    var manual = sp.manual || {};
+    tx.update('Rekap_Kloter', row.ID_Kloter, { Status: 'Draft', Snapshot: '', Penjualan_Final: 0, Pengeluaran_Final: 0, Laba_Final: 0, Final_Oleh: '', Tgl_Final: '', Manual: JSON.stringify(manual), Riwayat: riwayat(tx, row, 'Buka finalisasi', alasan), Diperbarui: tx.now() });
+    kabariTim(tx, { id: row.ID_Kloter, kode: sp.kode || row.Kode_Trip || row.Trip, tab: row.Tab }, 'DIBUKA KEMBALI', 'Alasan: ' + alasan);
+    jobRekapSheet(tx, { bulan: String(row.Tgl_Mulai || sp.mulai || '').slice(0, 7) });
+    tx.log('Buka finalisasi rekap', 'Rekap', row.ID_Kloter, alasan);
+    return ok(tx.get('Rekap_Kloter', row.ID_Kloter), 'Finalisasi dibuka. Rekap bisa diperbaiki lagi.');
   };
 
-  // ---------- Tagihan & pembayaran (Finance) ----------
+  // ---------- Laporan keuangan: persen & penanda tangan per bulan ----------
+  A['laporan.atur'] = function (tx, d) {
+    var per = str(d.Periode); if (!/^\d{4}-\d{2}$/.test(per)) throw salah('Pilih bulan laporan.');
+    var row = { Kota: str(d.Kota), Direktur: str(d.Direktur), Finance: str(d.Finance), Catatan: str(d.Catatan), Diperbarui_Oleh: tx.user.nama, Diperbarui: tx.now() };
+    ['Insentif_Persen', 'Tax_Persen', 'Dividen_Persen', 'Ditahan_Persen'].forEach(function (k) {
+      var v = str(d[k]).replace(',', '.'); if (v === '') { row[k] = ''; return; }
+      var n = Number(v); if (!isFinite(n) || n < 0 || n > 100) throw salah('Persentase harus 0–100.'); row[k] = String(n);
+    });
+    var t = tgl(d.Tanggal_TTD); if (t && !tglValid(t)) throw salah('Tanggal tanda tangan tidak valid.'); row.Tanggal_TTD = t;
+    if (tx.get('Laporan_Periode', per)) tx.update('Laporan_Periode', per, row); else { row.Periode = per; tx.insert('Laporan_Periode', row); }
+    tx.log('Atur laporan laba rugi', 'Laba Rugi', per, 'Insentif ' + (row.Insentif_Persen || 'bawaan') + '% · Tax ' + (row.Tax_Persen || 'bawaan') + '% · Dividen ' + (row.Dividen_Persen || 'bawaan') + '% · Ditahan ' + (row.Ditahan_Persen || 'bawaan') + '%');
+    return ok(tx.get('Laporan_Periode', per), 'Pengaturan laporan ' + labelBulan(per) + ' tersimpan.');
+  };
+
+  // ---------- Tagihan & pembayaran ----------
   function notifBayar(tx, p, tgSebelum, tgSesudah, b) {
     var inf = tgSesudah.inf, kontak = { nama: p.Nama, hp: inf.hp, email: inf.email, demo: /\bDEMO\b/i.test(str(p.Tab)) };
     var v = varsDasar(tx, { trip: p.Trip, tglTrip: inf.jadwal, nominal: rp(b ? b.Nominal : 0), sisa: rp(tgSesudah.sisa) });
@@ -1303,7 +1647,7 @@ var YX = (function () {
     var maks = Math.max(1, num(tx.S().INV_BARIS) || 15); if (items.length > maks) throw salah('Maksimal ' + maks + ' baris (sesuai model invoice).');
     var tglI = tgl(d.Tanggal) || tx.today(); if (!tglValid(tglI)) throw salah('Tanggal invoice tidak valid.');
     var row = { ID_Pesanan: p.ID_Pesanan, No_Invoice: no, Customer_ID: cid, Judul: str(d.Judul) || 'Invoice', Tanggal: tglI, Bill_To: String(d.Bill_To == null ? '' : d.Bill_To).trim(), Item: JSON.stringify(items),
-      Disc: Math.round(num(d.Disc)), DP: Math.round(num(d.DP)), Note_Judul: str(d.Note_Judul), Note_Isi: str(d.Note_Isi), Diperbarui: tx.now() }, inv;
+      Disc: Math.round(num(d.Disc)), DP: Math.round(num(d.DP)), Note_Judul: str(d.Note_Judul), Note_Isi: str(d.Note_Isi), Label_TTD: str(d.Label_TTD).slice(0, 40), Diperbarui: tx.now() }, inv;
     if (lama) { if (lama.Status === 'Terbit') row.Status = 'Draft'; inv = tx.update('Invoice', lama.ID_Invoice, row); }
     else {
       var urut = tx.where('Invoice', function (i) { return i.ID_Pesanan === p.ID_Pesanan; }).reduce(function (m, i) { return Math.max(m, num(i.Urutan)); }, 0) + 1;
@@ -1315,7 +1659,8 @@ var YX = (function () {
   /** Dipanggil host setelah PDF invoice tersimpan di Drive. */
   A['invoice.catatTerbit'] = function (tx, d) {
     var inv = tx.get('Invoice', d.ID_Invoice); if (!inv) throw salah('Invoice tidak ditemukan.'); if (inv.Status === 'Batal') throw salah('Invoice sudah dibatalkan.');
-    tx.update('Invoice', inv.ID_Invoice, { Status: 'Terbit', Link_PDF: str(d.url), File_ID: str(d.fileId), Diperbarui: tx.now() });
+    // Tanda tangan, cap & label mengikuti admin yang MENERBITKAN (dibekukan di invoice ini)
+    tx.update('Invoice', inv.ID_Invoice, { Status: 'Terbit', Link_PDF: str(d.url), File_ID: str(d.fileId), Penanda_Tangan: JSON.stringify(penandaTangan(tx.D, tx.S(), Object.assign({}, inv, { Penanda_Tangan: '' }), tx.user.id, true)), Diperbarui: tx.now() });
     var n = 0; if (d.kirim && (d.kirim.wa || d.kirim.email)) n = kirimInvoice(tx, inv.ID_Invoice, d.kirim);
     tx.log('Terbitkan invoice', 'Invoice', inv.ID_Invoice, inv.No_Invoice + (n ? ' · dikirim' : ''));
     return ok(tx.get('Invoice', inv.ID_Invoice), 'Invoice ' + inv.No_Invoice + ' terbit' + (n ? ' & masuk antrean kirim ke tamu.' : '.'));
@@ -1361,7 +1706,7 @@ var YX = (function () {
     tx.remove('Tim_Lapang', t.ID_TL); tx.log('Hapus Tim Lapang', 'Manifest', t.ID_TL, t.Nama); return ok({ id: d.id }, 'Dihapus.');
   };
 
-  // ---------- Biaya operasional (Finance) ----------
+  // ---------- Biaya operasional ----------
   A['biaya.simpan'] = function (tx, d) {
     var bulan = str(d.Bulan) || tgl(d.Tanggal).slice(0, 7); if (!/^\d{4}-\d{2}$/.test(bulan)) throw salah('Pilih bulan biaya.');
     var uraian = str(d.Uraian); if (!uraian) throw salah('Uraian wajib diisi.');
@@ -1377,7 +1722,7 @@ var YX = (function () {
   A['laporan.catat'] = function (tx, d) { tx.log('Unduh laporan ' + str(d.jenis), 'Laporan', str(d.periode), str(d.format)); return ok(); };
 
   // ---------- Pengaturan & Pengguna ----------
-  var JSON_SETELAN = { INV_REKENING: 'array', INV_SYARAT: 'array', REKAP_LABEL: 'objek', SUMBER_TAB: 'objek', AKSES_MENU: 'objek', PALET: 'objek', LOGIN_SLIDE: 'array', WA_TEMPLATE: 'objek', QONTAK_PETA: 'objek' };
+  var JSON_SETELAN = { INV_REKENING: 'array', INV_SYARAT: 'array', REKAP_LABEL: 'objek', SUMBER_TAB: 'objek', PALET: 'objek', LOGIN_SLIDE: 'array', WA_TEMPLATE: 'objek', QONTAK_PETA: 'objek', DOK: 'objek' };
   var URL_SETELAN = ['LOGO_URL', 'FAVICON_URL', 'INV_TTD_URL', 'INV_CAP_URL', 'MNF_LOGO_URL', 'LOGIN_FOTO'];
   var URL_HTTPS = ['LOGIN_TAUTAN_URL', 'QONTAK_URL_CHAT', 'QONTAK_URL_KONTAK'];
   function cekSetelanKhusus(k, v, j, demo) {
@@ -1394,15 +1739,33 @@ var YX = (function () {
     if (k === 'LOGIN_INTERVAL' && (num(v) < 3 || num(v) > 30)) throw salah('Lama tiap slide 3–30 detik.');
     if ((k === 'META_PHONE_ID' || k === 'META_WABA_ID') && v && !/^\d{6,25}$/.test(v)) throw salah(k === 'META_PHONE_ID' ? 'Phone number ID berupa angka.' : 'WhatsApp Business Account ID berupa angka.');
     if (URL_HTTPS.indexOf(k) > -1 && v && !/^https:\/\/[^\s]+$/.test(v)) throw salah('Alamat harus diawali https://');
+    if (k === 'DOK' && j) {
+      if (!demo && v.length > 30000) throw salah('Pengaturan dokumen terlalu besar.');
+      Object.keys(j).forEach(function (jn) {
+        if (jn !== 'kop' && !DOK_JENIS[jn]) throw salah('Jenis dokumen tidak dikenal: ' + jn);
+        var o = j[jn] || {}; if (typeof o !== 'object') throw salah('Pengaturan dokumen ' + jn + ' tidak valid.');
+        if (o.logo && o.logo !== 'TIDAK' && !(demo ? /^(https:\/\/|assets\/|data:image\/)/ : /^(https:\/\/|assets\/)/).test(o.logo)) throw salah('Logo dokumen harus diunggah (URL https).');
+        if (o.warna && !/^#[0-9a-f]{6}$/i.test(o.warna)) throw salah('Warna dokumen harus format #RRGGBB.');
+        if (o.kertas && !KERTAS[o.kertas]) throw salah('Ukuran kertas tidak dikenal.');
+        if (o.huruf && (num(o.huruf) < 80 || num(o.huruf) > 130)) throw salah('Skala huruf dokumen 80–130%.');
+      });
+    }
+    if (k === 'LOGIN_METODE' && ['keduanya', 'google', 'pin'].indexOf(v) < 0) throw salah('Metode masuk tidak dikenal.');
+    if (k === 'AKUN_MAKS' && (num(v) < 1 || num(v) > 50 || Math.round(num(v)) !== num(v))) throw salah('Batas akun 1–50.');
+    if (/^LR_(INSENTIF|TAX|DIVIDEN|DITAHAN)$/.test(k) && (str(v) === '' || num(v) < 0 || num(v) > 100)) throw salah('Persentase laporan 0–100.');
   }
   A['pengaturan.simpan'] = function (tx, d) {
     var kv = d.kv || {}, n = 0, ubah = [];
     Object.keys(kv).forEach(function (k) {
       if (PENGATURAN_BOLEH.indexOf(k) < 0) return;
+      if (SETELAN_SUPER.indexOf(k) > -1 && normalPeran(tx.user.peran) !== 'Superadmin') throw salah('Metode masuk & batas akun hanya bisa diubah Superadmin.');
       var v = kv[k]; if (v !== null && typeof v === 'object') v = JSON.stringify(v); v = String(v == null ? '' : v);
+      if (k === 'WA_TEMPLATE' && v) { var wt = parseJson(v, null); if (wt && typeof wt === 'object' && !Array.isArray(wt)) { Object.keys(wt).forEach(function (e) { if (e !== 'BLAST' && !NOTIF_EVENTS[e]) delete wt[e]; }); v = JSON.stringify(wt); } }
+      if (k === 'LOGIN_METODE' && v === 'google' && tx.H && tx.H.googleSiap && !tx.H.googleSiap()) throw salah('Isi Client ID Google dulu (Pengaturan → Login & akun) sebelum memakai "hanya Google".');
+      if (k === 'LOGIN_METODE' && v === 'google' && !tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && normalPeran(u.Peran) === 'Superadmin' && emailValid(u.Email); }).length) throw salah('Pastikan ada Superadmin aktif dengan email Google sebelum memakai "hanya Google".');
+      if (k === 'AKUN_MAKS' && num(v) < tx.where('Pengguna', function (u) { return u.Status === 'Aktif'; }).length) throw salah('Batas akun tidak boleh di bawah jumlah akun aktif saat ini. Nonaktifkan akun dulu.');
       if (JSON_SETELAN[k] && v) {
         var j = parseJson(v, null); if (j === null || (JSON_SETELAN[k] === 'array') !== Array.isArray(j)) throw salah('Format ' + k + ' tidak valid.');
-        if (k === 'AKSES_MENU') Object.keys(j).forEach(function (m) { if (!MENU_DIATUR[m] || !Array.isArray(j[m]) || j[m].some(function (r) { return SEMUA.indexOf(r) < 0; })) throw salah('Aturan akses menu tidak valid.'); });
         if (k === 'PALET' && j.preset === 'kustom') { var cek = cekPalet(paletAktif({ PALET: v })); if (!cek.lulus) throw salah('Kontras warna terlalu rendah: ' + cek.masalah.join('; ')); }
       }
       cekSetelanKhusus(k, v, JSON_SETELAN[k] && v ? parseJson(v, null) : null, !!(tx.H && tx.H.demo));
@@ -1421,53 +1784,83 @@ var YX = (function () {
   };
   var GRUP_DEFAULT = { gambar: ['LOGO_URL', 'FAVICON_URL', 'LOGIN_FOTO'], tampilan: ['PALET', 'FONT_BODY', 'FONT_HEAD'],
     invoice: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^INV_/.test(k); }), manifest: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^MNF_/.test(k); }), rekap: ['REKAP_LABEL', 'REKAP_TAB'],
-    masuk: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^LOGIN_/.test(k); }) };
+    masuk: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^LOGIN_/.test(k) && SETELAN_SUPER.indexOf(k) < 0; }), dokumen: ['DOK'], laporan: ['LR_INSENTIF', 'LR_TAX', 'LR_DIVIDEN', 'LR_DITAHAN'] };
   A['pengaturan.default'] = function (tx, d) {
     var grup = GRUP_DEFAULT[d.grup] || [];
     grup.forEach(function (k) { tx.setS(k, PENGATURAN_DEFAULT[k][0]); });
     tx.log('Kembalikan default ' + d.grup, 'Sistem', 'Pengaturan', grup.join(', '));
     return ok({ S: tx.S() }, 'Dikembalikan ke default.');
   };
+  // ---------- Pengguna (Superadmin mengelola akun, metode masuk & PIN) ----------
+  function usernameValid(u) { return /^[a-z0-9][a-z0-9._-]{2,29}$/.test(u); }
+  function pinLemah(p) { return /^(\d)\1{5}$/.test(p) || p === '123456' || p === '654321' || p === '012345'; }
+  function batasAkun(S) { var n = Math.round(num(S.AKUN_MAKS)); return n >= 1 && n <= 50 ? n : 5; }
+  function superAktif(tx, kecuali) { return tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && normalPeran(u.Peran) === 'Superadmin' && u.ID_Pengguna !== kecuali; }).length; }
+  function urlGambarValid(v) { return !v || /^(https:\/\/|data:image\/|assets\/)/.test(v); }
   A['pengguna.simpan'] = function (tx, d) {
-    var nama = str(d.Nama), email = str(d.Email).toLowerCase();
-    if (!nama) throw salah('Nama wajib diisi.'); if (!emailValid(email)) throw salah('Email tidak valid.');
-    if (['Admin', 'Finance'].indexOf(d.Peran) < 0) throw salah('Peran harus Admin atau Finance.');
-    if (tx.where('Pengguna', function (u) { return u.Email.toLowerCase() === email && u.ID_Pengguna !== d.ID_Pengguna; }).length) throw salah('Email sudah terdaftar.');
+    var lama = d.ID_Pengguna ? tx.get('Pengguna', d.ID_Pengguna) : null; if (d.ID_Pengguna && !lama) throw salah('Pengguna tidak ditemukan.');
+    var nama = str(d.Nama), email = str(d.Email).toLowerCase(), uname = str(d.Username).toLowerCase();
+    if (!nama) throw salah('Nama wajib diisi.');
+    if (!usernameValid(uname)) throw salah('Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau strip (tanpa spasi).');
+    if (!emailValid(email)) throw salah('Email tidak valid — dipakai untuk masuk dengan Google, kalender Tim, dan notifikasi.');
+    var peran = d.Peran === 'Superadmin' ? 'Superadmin' : d.Peran === 'Admin' ? 'Admin' : ''; if (!peran) throw salah('Peran harus Superadmin atau Admin.');
+    if (tx.where('Pengguna', function (u) { return String(u.Email).toLowerCase() === email && u.ID_Pengguna !== d.ID_Pengguna; }).length) throw salah('Email sudah dipakai akun lain.');
+    if (tx.where('Pengguna', function (u) { return String(u.Username).toLowerCase() === uname && u.ID_Pengguna !== d.ID_Pengguna; }).length) throw salah('Username sudah dipakai akun lain.');
     var wa = hp08(d.No_WA); if (wa && !hpValid(wa)) throw salah('Nomor WA tidak valid.');
-    var row = { Nama: nama, Email: email, Peran: d.Peran, No_WA: wa, Status: d.Status === 'Nonaktif' ? 'Nonaktif' : 'Aktif', Pengelola: d.Pengelola === 'YA' ? 'YA' : 'TIDAK' };
-    if (d.ID_Pengguna && d.ID_Pengguna === tx.user.id && (row.Status !== 'Aktif' || row.Pengelola !== 'YA')) throw salah('Anda tidak bisa menonaktifkan/mencabut hak pengelola akun sendiri.');
-    var aktif = tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.ID_Pengguna !== d.ID_Pengguna; }).length + (row.Status === 'Aktif' ? 1 : 0);
-    if (aktif > 5 && row.Status === 'Aktif' && !d.paksa && (!d.ID_Pengguna || (tx.get('Pengguna', d.ID_Pengguna) || {}).Status !== 'Aktif')) throw salah('Lisensi aplikasi ini untuk 5 pengguna aktif. Nonaktifkan akun lain dulu.');
+    var row = { Nama: nama, Email: email, Username: uname, Peran: peran, Pengelola: peran === 'Superadmin' ? 'YA' : 'TIDAK', No_WA: wa, Status: d.Status === 'Nonaktif' ? 'Nonaktif' : 'Aktif', Jabatan: str(d.Jabatan).slice(0, 40) };
+    ['TTD_URL', 'Cap_URL'].forEach(function (k) { if (d[k] === undefined) return; if (!urlGambarValid(str(d[k]))) throw salah('Gambar tanda tangan/cap harus diunggah lewat tombol Unggah.'); row[k] = str(d[k]); });
+    if (lama && lama.ID_Pengguna === tx.user.id && (row.Status !== 'Aktif' || row.Peran !== 'Superadmin')) throw salah('Anda tidak bisa menonaktifkan atau menurunkan peran akun sendiri.');
+    if (lama && normalPeran(lama.Peran) === 'Superadmin' && lama.Status === 'Aktif' && (row.Peran !== 'Superadmin' || row.Status !== 'Aktif') && !superAktif(tx, lama.ID_Pengguna)) throw salah('Harus ada minimal satu Superadmin aktif.');
+    var maks = batasAkun(tx.S()), aktif = tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.ID_Pengguna !== d.ID_Pengguna; }).length + (row.Status === 'Aktif' ? 1 : 0);
+    if (row.Status === 'Aktif' && aktif > maks && (!lama || lama.Status !== 'Aktif')) throw salah('Batas ' + maks + ' akun aktif sudah tercapai. Nonaktifkan akun lain atau naikkan batas di Pengaturan → Login & akun.');
     var u, pinBaru = '';
-    if (d.ID_Pengguna && tx.get('Pengguna', d.ID_Pengguna)) u = tx.update('Pengguna', d.ID_Pengguna, row);
+    if (lama) u = tx.update('Pengguna', lama.ID_Pengguna, row);
     else {
-      pinBaru = d.PIN && /^\d{6}$/.test(d.PIN) ? d.PIN : pinAcak(tx.H);
+      var pinMinta = String(d.PIN || '');
+      if (pinMinta && (!/^\d{6}$/.test(pinMinta) || pinLemah(pinMinta))) throw salah('PIN harus 6 angka dan tidak mudah ditebak.');
+      pinBaru = pinMinta || pinAcak(tx.H);
       var salt = tx.H.uuid(); row.Salt = salt; row.Hash_PIN = tx.H.hash(pinBaru, salt); row.Dibuat = tx.now(); u = tx.insert('Pengguna', row);
     }
     crmUpsertSatu(tx, 'tim', u);
-    tx.log(d.ID_Pengguna ? 'Ubah pengguna' : 'Tambah pengguna', 'Sistem', u.ID_Pengguna, nama + ' (' + row.Peran + ')');
-    return ok({ pengguna: bersihkanBaris('Pengguna', u), pin: pinBaru }, pinBaru ? 'Pengguna dibuat. PIN awal: ' + pinBaru + ' (tampil sekali, minta ganti saat login).' : 'Pengguna diperbarui.');
+    tx.log(lama ? 'Ubah pengguna' : 'Tambah pengguna', 'Sistem', u.ID_Pengguna, nama + ' (' + row.Peran + ' · @' + uname + ')');
+    return ok({ pengguna: bersihkanBaris('Pengguna', u), pin: pinBaru }, pinBaru ? 'Pengguna dibuat — PIN awal tampil sekali di layar.' : 'Pengguna diperbarui.');
   };
   A['pengguna.resetPin'] = function (tx, d) {
     var u = tx.get('Pengguna', d.id); if (!u) throw salah('Pengguna tidak ditemukan.');
     var pin = pinAcak(tx.H), salt = tx.H.uuid();
     tx.update('Pengguna', u.ID_Pengguna, { Salt: salt, Hash_PIN: tx.H.hash(pin, salt) });
-    tx.log('Reset PIN', 'Sistem', u.ID_Pengguna, u.Nama);
-    return ok({ pin: pin, revoke: u.Email }, 'PIN baru untuk ' + u.Nama + ': ' + pin + ' (tampil sekali).');
+    tx.log('Reset PIN', 'Keamanan', u.ID_Pengguna, u.Nama);
+    return ok({ pin: pin }, 'PIN baru untuk ' + u.Nama + ' tampil sekali di layar.');
+  };
+  /** Superadmin menetapkan PIN tertentu untuk akun mana pun (sesi lama akun itu dicabut). */
+  A['pengguna.aturPin'] = function (tx, d) {
+    var u = tx.get('Pengguna', d.id); if (!u) throw salah('Pengguna tidak ditemukan.');
+    var pin = String(d.pin || ''); if (!/^\d{6}$/.test(pin)) throw salah('PIN harus 6 angka.'); if (pinLemah(pin)) throw salah('PIN terlalu mudah ditebak.');
+    var salt = tx.H.uuid(); tx.update('Pengguna', u.ID_Pengguna, { Salt: salt, Hash_PIN: tx.H.hash(pin, salt) });
+    tx.log('Atur PIN pengguna', 'Keamanan', u.ID_Pengguna, u.Nama);
+    return ok(null, 'PIN ' + u.Nama + ' diperbarui. Sesi lama akun itu diakhiri.');
   };
   A['pengguna.foto'] = function (tx, d) {
-    var id = d.id || tx.user.id; if (id !== tx.user.id && tx.user.peran !== 'Admin') throw salah('Hanya Admin yang bisa mengubah foto pengguna lain.');
+    var id = d.id || tx.user.id; if (id !== tx.user.id && normalPeran(tx.user.peran) !== 'Superadmin') throw salah('Hanya Superadmin yang bisa mengubah foto pengguna lain.');
     if (d.url && !/^(https:\/\/|data:image\/)/.test(d.url)) throw salah('URL foto tidak valid.');
     var u = tx.update('Pengguna', id, { Foto_URL: str(d.url) }); tx.log('Ubah foto profil', 'Sistem', id, u.Nama);
     return ok(bersihkanBaris('Pengguna', u), 'Foto profil diperbarui.');
+  };
+  /** Profil sendiri: jabatan (label di bawah tanda tangan invoice), gambar tanda tangan & cap. */
+  A['pengguna.profil'] = function (tx, d) {
+    var u = tx.get('Pengguna', tx.user.id); if (!u) throw salah('Akun tidak ditemukan.');
+    var row = {}; if (d.Jabatan !== undefined) row.Jabatan = str(d.Jabatan).slice(0, 40);
+    ['TTD_URL', 'Cap_URL'].forEach(function (k) { if (d[k] === undefined) return; if (!urlGambarValid(str(d[k]))) throw salah('Unggah gambar lewat tombol Unggah.'); row[k] = str(d[k]); });
+    var h = tx.update('Pengguna', u.ID_Pengguna, row); tx.log('Ubah profil (jabatan / tanda tangan / cap)', 'Sistem', u.ID_Pengguna, u.Nama);
+    return ok(bersihkanBaris('Pengguna', h), 'Profil tersimpan — dipakai pada invoice yang Anda terbitkan berikutnya.');
   };
   A['pengguna.gantiPin'] = function (tx, d) {
     var u = tx.get('Pengguna', tx.user.id); if (!u) throw salah('Akun tidak ditemukan.');
     if (u.Hash_PIN !== tx.H.hash(String(d.lama || ''), u.Salt)) throw salah('PIN lama salah.');
     if (!/^\d{6}$/.test(String(d.baru || ''))) throw salah('PIN baru harus 6 angka.');
-    if (/^(\d)\1{5}$/.test(d.baru) || d.baru === '123456' || d.baru === '654321') throw salah('PIN terlalu mudah ditebak.');
+    if (pinLemah(String(d.baru))) throw salah('PIN terlalu mudah ditebak.');
     var salt = tx.H.uuid(); tx.update('Pengguna', u.ID_Pengguna, { Salt: salt, Hash_PIN: tx.H.hash(String(d.baru), salt) });
-    tx.log('Ganti PIN sendiri', 'Sistem', u.ID_Pengguna, '');
+    tx.log('Ganti PIN sendiri', 'Keamanan', u.ID_Pengguna, '');
     return ok(null, 'PIN berhasil diganti.');
   };
 
@@ -1476,7 +1869,7 @@ var YX = (function () {
   // ==========================================================================
   function teksRekening(S) { return rekeningDari(S).map(function (r) { return r.bank + ' ' + r.norek; }).join(' / ') + (S.INV_ATAS_NAMA ? ' a.n ' + S.INV_ATAS_NAMA : ''); }
   function varsDasar(tx, v) { var S = tx.S(); return Object.assign({ perusahaan: S.PT_NAMA, app: S.APP_NAMA, link: S.APP_URL, rekening: teksRekening(S) }, v || {}); }
-  function penerimaTim(tx, peran) { return tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && u.Peran === peran; }).map(function (u) { return { nama: u.Nama, hp: u.No_WA, email: u.Email, demo: false }; }); }
+  function penerimaTim(tx, peran) { return tx.where('Pengguna', function (u) { return u.Status === 'Aktif' && (!peran || normalPeran(u.Peran) === peran); }).map(function (u) { return { nama: u.Nama, hp: u.No_WA, email: u.Email, demo: false }; }); }
   function matriksNotif(S) {
     var simpan = parseJson(S.NOTIF_MATRIKS, {}) || {}, out = {};
     Object.keys(NOTIF_EVENTS).forEach(function (k) {
@@ -1575,7 +1968,7 @@ var YX = (function () {
   /** Kontak CRM tim (Pengguna) & Tim Lapang. */
   function crmUpsertSatu(tx, sumber, r) {
     var refId = sumber === 'tl' ? r.ID_TL : r.ID_Pengguna, hp = sumber === 'tl' ? r.No_HP : r.No_WA;
-    var data = { Nama: r.Nama, Email: str(r.Email).toLowerCase(), NoWA: hp08(hp), Segmen: sumber === 'tl' ? 'Tim Lapang' : 'Tim ' + r.Peran, Sumber: sumber, RefID: refId, EmailValid: r.Email ? (emailValid(r.Email) ? 'YA' : 'TIDAK') : '', Info: JSON.stringify({ Peran: r.Peran, Status: r.Status }), DiperbaruiPada: tx.now() };
+    var data = { Nama: r.Nama, Email: str(r.Email).toLowerCase(), NoWA: hp08(hp), Segmen: sumber === 'tl' ? 'Tim Lapang' : 'Tim Kantor', Sumber: sumber, RefID: refId, EmailValid: r.Email ? (emailValid(r.Email) ? 'YA' : 'TIDAK') : '', Info: JSON.stringify({ Peran: r.Peran, Status: r.Status }), DiperbaruiPada: tx.now() };
     var ada = tx.where('CRM_Kontak', function (k) { return k.Sumber === sumber && k.RefID === refId; })[0];
     if (ada) { if (hp08(ada.NoWA) !== data.NoWA) { data.StatusWA = ''; data.CekWAAt = ''; } return tx.update('CRM_Kontak', ada.KontakID, data); }
     return tx.insert('CRM_Kontak', Object.assign({ StatusWA: '', CekWAAt: '', OptOut: 'TIDAK', Catatan: '', JumlahPesan: 0, TerakhirDihubungi: '', DibuatPada: tx.now(), Tag: '' }, data));
@@ -1739,7 +2132,7 @@ var YX = (function () {
     return ok({ S: tx.S(), matriks: matriksNotif(tx.S()) }, 'Konfigurasi notifikasi tersimpan.');
   };
 
-  /** Pengingat harian (trigger harian): sisa tagihan H-n sebelum trip (bila diaktifkan Finance). Tidak ganda di hari yang sama. */
+  /** Pengingat harian (trigger harian): sisa tagihan H-n sebelum trip (bila diaktifkan Admin). Tidak ganda di hari yang sama. */
   function pengingatHarian(tx) {
     var S = tx.S(); if (S.TAGIHAN_OTOMATIS !== 'YA') return 0;
     var today = tx.today(), ix = indeks(tx.D), n = 0, hs = str(S.TAGIHAN_H).split(',').map(function (x) { return num(x); }).filter(function (x) { return x >= 0; });
@@ -1772,18 +2165,18 @@ var YX = (function () {
     });
     return out;
   }
-  function barisRekapSheet(r) { return { id: r.id, kode: r.kode, qty: r.inf.pax, pic: r.bagian === 'SB' ? (r.kapal || '') : str(r.p.PIC), price: r.inf.harga || (r.inf.pax ? Math.round(r.penjualan / r.inf.pax) : r.penjualan), kol: r.kol, status: r.status, mulai: r.inf.mulai }; }
-  /** Data rekap satu periode, dikelompokkan per tab master data (urutan = urutan tab di Database Pemesanan). */
+  function barisRekapSheet(r) { return { id: r.id, kode: r.kode, qty: r.qty, pic: r.bagian === 'SB' ? (r.kapal || r.pic || '') : r.pic, price: r.price, penjualan: r.penjualan, kol: r.kol, status: r.status, final: r.kunci, mulai: r.inf.mulai, tab: r.tab }; }
+  /** Data rekap satu periode: bagian YUKBANYUWANGI & SUNRISE BOAT, tiap bagian dikelompokkan per tab (urut tab sheet → tanggal). */
   function dataRekapSheet(D, S, today, bulan) {
-    var per = rentangPeriode(bulan, today), rows = rekapDaftar(D, { dari: per.dari, sampai: per.sampai, S: S, today: today }), tabs = [], idx = {}, L = labelRekap(S);
-    tabRekap(D, rows, S).forEach(function (t) { idx[t.nama + '|' + t.bagian] = tabs.length; tabs.push({ nama: t.nama, bagian: t.bagian, rows: [], rk: [] }); });
-    rows.forEach(function (r) {
-      var n = str(r.p.Tab) || 'Lainnya', key = n + '|' + r.bagian;
-      if (idx[key] === undefined) { idx[key] = tabs.length; tabs.push({ nama: n + (tabs.some(function (t) { return t.nama === n; }) ? ' (' + r.bagian + ')' : ''), bagian: r.bagian, rows: [], rk: [] }); }
-      tabs[idx[key]].rows.push(barisRekapSheet(r)); tabs[idx[key]].rk.push(r);
+    var per = rentangPeriode(bulan, today), rows = rekapDaftar(D, { dari: per.dari, sampai: per.sampai, S: S, today: today }), L = labelRekap(S), tabs = tabRekap(D, rows, S);
+    var bagian = ['YB', 'SB'].map(function (b) {
+      var rb = rows.filter(function (r) { return r.bagian === b; }), grup = [];
+      tabs.filter(function (t) { return t.bagian === b || rb.some(function (r) { return r.tab === t.nama; }); }).forEach(function (t) {
+        var rk = rb.filter(function (r) { return r.tab === t.nama; }); grup.push({ tab: t.nama, rows: rk.map(barisRekapSheet), rk: rk });
+      });
+      return { bagian: b, judul: L[b].L.JUDUL, grup: grup, kolom: kolomRekapBaris(L, b, rb), total: totalRekap(rb), n: rb.length };
     });
-    tabs.forEach(function (t) { t.kolom = kolomRekapBaris(L, t.bagian === 'SB' ? 'SB' : 'YB', t.rk); });   // kolom standar + kolom tambahan yang dipakai di tab itu
-    return { bulan: bulan, label: per.label, tabs: tabs, n: rows.length };
+    return { bulan: bulan, label: per.label, bagian: bagian, n: rows.length, rows: rows };
   }
   function konteksTugas(tx, r) {
     var S = tx.S(), D = tx.D, k = { ID_Tugas: r.ID_Tugas, Jenis: r.Jenis, Ref: r.Ref, payload: parseJson(r.Payload, {}), S: S };
@@ -1798,10 +2191,10 @@ var YX = (function () {
       k.hapus = (D.Kalender_Event || []).filter(function (e) { return !adaId[e.ID_Pesanan] && e.Status !== 'Dihapus' && e.Event_ID; }).slice(0, BATAS_EVENT).map(function (e) { return { id: e.ID_Pesanan, eventId: e.Event_ID }; });
     } else if (r.Jenis === 'REKAP_SHEET') {
       var today = tx.today(), bulan = [];
-      if (r.Ref === 'semua') { var o = {}; (D.Pesanan || []).forEach(function (p) { var b = infoPesanan(p, S).bulan; if (b) o[b] = 1; }); (D.Rekap || []).forEach(function (x) { var sp = parseJson(x.Snapshot, null); if (sp && sp.p && sp.p.Tgl_Mulai) o[String(sp.p.Tgl_Mulai).slice(0, 7)] = 1; }); bulan = Object.keys(o).sort(); }
+      if (r.Ref === 'semua') { var o = {}; (D.Pesanan || []).forEach(function (p) { var b = infoPesanan(p, S).bulan; if (b) o[b] = 1; }); (D.Rekap_Kloter || []).forEach(function (x) { var sp = parseJson(x.Snapshot, null); if (sp && sp.mulai) o[String(sp.mulai).slice(0, 7)] = 1; }); bulan = Object.keys(o).sort(); }
       else bulan = [r.Ref];
       k.label = labelRekap(S); k.formatTab = S.REKAP_TAB || 'Rekap {bulan} {tahun}';
-      k.bulan = bulan.map(function (b) { var x = dataRekapSheet(D, S, today, b); x.tabs.forEach(function (t) { delete t.rk; }); return x; });
+      k.bulan = bulan.map(function (b) { var x = dataRekapSheet(D, S, today, b); delete x.rows; x.bagian.forEach(function (bg) { bg.grup.forEach(function (gp) { delete gp.rk; }); }); return x; });
     } else if (r.Jenis === 'QONTAK_SYNC') {
       var semuaK = kontakQontak(tx).map(function (x) { var pl = payloadQontak(x, S); return { id: x.KontakID, qid: str(x.Qontak_ID), payload: pl, hash: hashTeks(JSON.stringify(pl)), lama: x.Qontak_Hash }; }).filter(function (x) { return x.hash !== x.lama && Object.keys(x.payload).length; });
       k.aktif = S.QONTAK_KONTAK_AKTIF === 'YA'; k.url = S.QONTAK_URL_KONTAK; k.kontak = semuaK.slice(0, 40); k.sisa = Math.max(0, semuaK.length - 40);
@@ -1845,14 +2238,14 @@ var YX = (function () {
     'kalkulasi.simpan': { roles: ADM }, 'kalkulasi.hapus': { roles: ADM }, 'paket.simpan': { roles: ADM }, 'paket.hapus': { roles: ADM },
     'budgettl.simpan': { roles: ADM }, 'budgettl.hapus': { roles: ADM },
     'manifest.simpan': { roles: ADM }, 'manifest.catatTerbit': { roles: ADM, internal: true }, 'manifest.catatUndang': { roles: ADM, internal: true },
-    'rekap.simpan': { roles: ADM }, 'rekap.ajukan': { roles: ADM }, 'rekap.kunci': { roles: FIN }, 'rekap.buka': { roles: FIN },
-    'bayar.simpan': { roles: FIN }, 'bayar.hapus': { roles: FIN }, 'tagihan.tandai': { roles: FIN }, 'tagihan.atur': { roles: FIN }, 'tagihan.ingatkan': { roles: FIN }, 'tagihan.otomatis': { roles: FIN },
+    'rekap.simpan': { roles: ADM }, 'rekap.final': { roles: ADM }, 'rekap.buka': { roles: ADM }, 'laporan.atur': { roles: ADM },
+    'bayar.simpan': { roles: ADM }, 'bayar.hapus': { roles: ADM }, 'tagihan.tandai': { roles: ADM }, 'tagihan.atur': { roles: ADM }, 'tagihan.ingatkan': { roles: ADM }, 'tagihan.otomatis': { roles: ADM },
     'invoice.simpan': { roles: ADM }, 'invoice.catatTerbit': { roles: ADM, internal: true }, 'invoice.kirim': { roles: SEMUA }, 'invoice.batal': { roles: ADM }, 'invoice.hapus': { roles: ADM },
     'tl.simpan': { roles: ADM }, 'tl.hapus': { roles: ADM },
-    'biaya.simpan': { roles: FIN }, 'biaya.hapus': { roles: FIN }, 'laporan.catat': { roles: SEMUA },
+    'biaya.simpan': { roles: ADM }, 'biaya.hapus': { roles: ADM }, 'laporan.catat': { roles: SEMUA },
     'pengaturan.simpan': { roles: ADM }, 'pengaturan.default': { roles: ADM },
-    'pengguna.simpan': { roles: ADM, pengelola: true }, 'pengguna.resetPin': { roles: ADM, pengelola: true },
-    'pengguna.foto': { roles: SEMUA }, 'pengguna.gantiPin': { roles: SEMUA },
+    'pengguna.simpan': { roles: SUPER }, 'pengguna.resetPin': { roles: SUPER }, 'pengguna.aturPin': { roles: SUPER },
+    'pengguna.foto': { roles: SEMUA }, 'pengguna.gantiPin': { roles: SEMUA }, 'pengguna.profil': { roles: SEMUA },
     'crm.sync': { roles: ADM }, 'crm.simpan': { roles: ADM }, 'crm.bulk': { roles: ADM }, 'crm.interaksi': { roles: ADM },
     'wa.simpanCek': { roles: ADM }, 'wa.audiens': { roles: ADM, baca: true }, 'wa.blastBuat': { roles: ADM }, 'wa.blastStop': { roles: ADM },
     'notif.ulangi': { roles: ADM }, 'notif.simpanKonfig': { roles: ADM }, 'qontak.sinkron': { roles: ADM }
@@ -1865,8 +2258,8 @@ var YX = (function () {
   function jalankan(H, user, action, data) {
     var r = ROUTES[action];
     if (!r || !r.fn) return fail('Aksi tidak dikenal: ' + action, { code: 'UNKNOWN' });
-    if (r.roles && r.roles.indexOf(user.peran) < 0) return fail('Akses ditolak: menu ini bukan untuk peran ' + user.peran + '.', { code: 'FORBIDDEN' });
-    if (r.pengelola && user.pengelola !== 'YA') return fail('Hanya akun pengelola pengguna yang boleh melakukan ini.', { code: 'FORBIDDEN' });
+    user = Object.assign({}, user, { peran: normalPeran(user.peran) });
+    if (r.roles && r.roles.indexOf(user.peran) < 0) return fail(r.roles.length === 1 && r.roles[0] === 'Superadmin' ? 'Hanya Superadmin yang boleh melakukan ini.' : 'Akses ditolak untuk peran ' + user.peran + '.', { code: 'FORBIDDEN' });
     var tx = new Tx(H, user);
     try { var res = r.fn(tx, data || {}) || ok(); return tx.hasil(res); }
     catch (e) { var f = fail(e && e.pengguna ? e.message : 'Gagal memproses: ' + (e && e.message ? e.message : e)); f.gagalTulis = true; return f; }
@@ -1874,11 +2267,11 @@ var YX = (function () {
 
   /** Data awal untuk frontend (tanpa kolom rahasia) — dipotong untuk tabel log besar. */
   function dataBoot(D, user) {
-    var out = {}, admin = user && user.peran === 'Admin';
+    var out = {}, admin = !!user;
     Object.keys(SKEMA).forEach(function (t) {
       var rows = D[t] || [];
       if (t === 'Pengguna') rows = rows.map(function (r) { return bersihkanBaris(t, r); });
-      if (t === 'Log_Aktivitas') rows = rows.slice(-600);
+      if (t === 'Log_Aktivitas') rows = rows.slice(-1500);
       if (t === 'Antrean_Tugas') rows = rows.filter(function (r) { return r.Status !== 'Selesai'; }).concat(rows.filter(function (r) { return r.Status === 'Selesai'; }).slice(-60));
       if (t === 'AntrianNotif') rows = admin ? rows.slice(-400) : [];
       if (t === 'CRM_Interaksi') rows = admin ? rows.slice(-400) : [];
@@ -1887,12 +2280,8 @@ var YX = (function () {
     });
     return out;
   }
-  /** Hak buka menu yang diatur Admin (report, laba rugi, tagihan). */
-  function aksesMenu(S, menu, peran) {
-    if (!MENU_DIATUR[menu]) return true;
-    var a = parseJson(S && S.AKSES_MENU, null) || parseJson(PENGATURAN_DEFAULT.AKSES_MENU[0], {});
-    var l = a[menu]; if (!Array.isArray(l)) l = SEMUA; return l.indexOf(peran) > -1;
-  }
+  /** v2.2: semua menu terbuka untuk Superadmin & Admin (tidak ada lagi pembatasan per peran). */
+  function aksesMenu() { return true; }
 
   // ==========================================================================
   // 10. KOLOM TAB (dipakai host & demo) — label header sheet → kolom kanonik
@@ -1921,6 +2310,7 @@ var YX = (function () {
     function wkt(n, jam) { return hari(n) + 'T' + (jam || pad(8 + Math.floor(acak() * 10), 2) + ':' + pad(Math.floor(acak() * 60), 2) + ':00'); }
 
     Object.keys(PENGATURAN_DEFAULT).forEach(function (k) { if (!tx.get('Pengaturan', k)) tx.insert('Pengaturan', { Kunci: k, Nilai: PENGATURAN_DEFAULT[k][0], Keterangan: PENGATURAN_DEFAULT[k][1] }); });
+    tx.setS('DATA_VERSI', '2.2.0');
     if (opsi.appUrl) tx.setS('APP_URL', opsi.appUrl);
     if (opsi.verifUrl) tx.setS('VERIF_URL', opsi.verifUrl);
     tx.setS('MNF_PIC_DEFAULT', 'Riyan Uceng');
@@ -1928,9 +2318,10 @@ var YX = (function () {
     if (opsi.simulasi) { tx.setS('NOTIF_WA_AKTIF', 'YA'); tx.setS('NOTIF_EMAIL_AKTIF', 'YA'); }
 
     if (opsi.denganPengguna) {
-      [['Nadia Putri', 'admin@yukbanyuwangi.demo', 'Admin', 'YA', '081211110001'], ['Bagas Saputra', 'bagas@yukbanyuwangi.demo', 'Admin', 'TIDAK', '081211110002'],
-        ['Laras Wening', 'finance@yukbanyuwangi.demo', 'Finance', 'TIDAK', '081211110003']].forEach(function (u, i) {
-        var salt = 'demo-salt-' + i; tx.insert('Pengguna', { Nama: u[0], Email: u[1], Peran: u[2], Pengelola: u[3], No_WA: u[4], Salt: salt, Hash_PIN: H.hash('123456', salt), Status: 'Aktif', Foto_URL: '', Terakhir_Login: wkt(-i, '08:1' + i + ':00'), Dibuat: wkt(-120) });
+      // v2.2: dua peran saja — Superadmin (kelola akun & metode login) dan Admin (semua pekerjaan operasional & keuangan)
+      [['Nadia Putri', 'nadia', 'admin@yukbanyuwangi.demo', 'Superadmin', '081211110001', 'Direktur Operasional'], ['Bagas Saputra', 'bagas', 'bagas@yukbanyuwangi.demo', 'Admin', '081211110002', 'Admin Operasional'],
+        ['Laras Wening', 'laras', 'finance@yukbanyuwangi.demo', 'Admin', '081211110003', 'Finance']].forEach(function (u, i) {
+        var salt = 'demo-salt-' + i; tx.insert('Pengguna', { Nama: u[0], Username: u[1], Email: u[2], Peran: u[3], Pengelola: u[3] === 'Superadmin' ? 'YA' : 'TIDAK', Jabatan: u[5], No_WA: u[4], Salt: salt, Hash_PIN: H.hash('123456', salt), Status: 'Aktif', Foto_URL: '', TTD_URL: '', Cap_URL: '', Terakhir_Login: wkt(-i, '08:1' + i + ':00'), Dibuat: wkt(-120) });
       });
     }
     // Tim Lapang (nama dari file contoh klien)
@@ -1975,6 +2366,16 @@ var YX = (function () {
     var SIS = tambah('OT Darat', { No: '3', Nama: 'Sisca', PIC: 'Website', HP: '86739866300', Pax: 1, Trip: 'Open Trip Djawatan Baluran', Mulai: '2026-08-25', Asal: 'Banyuwangi', Sumber: 'Tiktok', Email: 'sisca@gmail.com', Jemput: 'Santika Hotel', Harga: 300000, DP: 100000, Pesan: '2026-08-20' });
     var DIN = tambah('TWS', { No: '', Nama: 'Dinny Annissya Wardani', PIC: 'Website', HP: '85606258663', Pax: 2, Trip: 'Tabuhan Watersport Paket Jet Ski Weekend', Mulai: '2026-10-03', Asal: 'Kab. Nganjuk', Sumber: 'Instagram', Email: 'dinnyanni@gmail.com', IG: 'dinnya_', Harga: 350000, DP: 300000, Pesan: '2026-09-21' });
     var AFN = tambah('TWS', { No: '', Nama: 'Afnan', PIC: 'Website', HP: '83825729140', Pax: 2, Trip: 'Tabuhan Watersport Paket Paddle Board Weekend', Mulai: '2026-10-04', Asal: 'Yogyakarta', Sumber: 'Instagram', Email: 'afnan@gmail.com', IG: 'Afnan', Harga: 150000, DP: 100000, Pesan: '2026-09-25' });
+
+    // Contoh kloter (permintaan klien): 'Open Trip Keliling Banyuwangi 3D2N' 15 Nov 2026 = 2 pesanan, 28 Nov 2026 = 4 pesanan → 2 baris rekap
+    var KLOTER_CONTOH = [
+      ['2026-11-15', 'Nur Aisyah', 'Fida', '81233410021', 2, 'Surabaya', '2026-10-20'], ['2026-11-15', 'Bayu Aditya', 'Website', '81233410022', 1, 'Jakarta', '2026-10-28'],
+      ['2026-11-28', 'Rani Puspita', 'Agung', '81233410023', 2, 'Bandung', '2026-10-30'], ['2026-11-28', 'Ilham Maulana', 'Website', '81233410024', 1, 'Malang', '2026-11-02'],
+      ['2026-11-28', 'Siti Rahmawati', 'Fida', '81233410025', 3, 'Semarang', '2026-11-05'], ['2026-11-28', 'Kevin Wijaya', 'CS YB 3', '81233410026', 1, 'Tangerang', '2026-11-11']
+    ].map(function (x) {
+      return tambah('KLB', { No: '', Nama: x[1], PIC: x[2], HP: x[3], Pax: x[4], Trip: 'Open Trip Keliling Banyuwangi 3D2N', Mulai: x[0], Selesai: tambahHari(x[0], 2), Asal: x[5], Sumber: 'Instagram', Email: x[1].toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', IG: '@' + x[1].split(' ')[0].toLowerCase(), Jemput: 'Stasiun Banyuwangi Kota', Harga: 1500000, DP: 450000 * x[4], Pesan: x[6] });
+    });
+    var WAJIB_KAL = {}; KLOTER_CONTOH.concat([MUT, ULF]).forEach(function (p) { WAJIB_KAL[p.ID_Pesanan] = 1; });
 
     // Pesanan tambahan (fiktif) agar report & kalender terisi — tanggal relatif hari ini
     var KOTA = ['Surabaya', 'Jakarta', 'Malang', 'Bandung', 'Sidoarjo', 'Yogyakarta', 'Semarang', 'Denpasar', 'Bekasi', 'Tangerang', 'Kediri', 'Jember', 'Surakarta', 'Bogor', 'Depok', 'Banyuwangi', 'Surabaya', 'Jakarta', 'Malang'];
@@ -2032,7 +2433,7 @@ var YX = (function () {
     function itemDari(def, bagian) { return def.map(function (x) { var g = x[3] === 'YA' ? (x[4] || tebakGrup(x[0])) : ''; return { Uraian: x[0], Tetap: x[1], Per_Pax: x[2], Kolom: x[5] || tebakKolom(bagian, x[0], g) }; }); }
     /** Budgeting TL contoh: item paket yang dipegang TL (kolom ke-4 = 'YA'), nominal dihitung dari pax. */
     function budgetDariPaket(def, pax) { return def.filter(function (x) { return x[3] === 'YA'; }).map(function (x) { return { uraian: x[0], budget: Math.round(num(x[1]) + num(x[2]) * pax), terima: null }; }); }
-    var adm = { nama: 'Nadia Putri', peran: 'Admin', email: 'admin@yukbanyuwangi.demo', id: 'USR-0001' }, fin = { nama: 'Laras Wening', peran: 'Finance', email: 'finance@yukbanyuwangi.demo', id: 'USR-0003' };
+    var adm = { nama: 'Nadia Putri', peran: 'Superadmin', email: 'admin@yukbanyuwangi.demo', id: 'USR-0001' }, fin = { nama: 'Laras Wening', peran: 'Admin', email: 'finance@yukbanyuwangi.demo', id: 'USR-0003' };
     var txA = new Tx(H, adm), txF = new Tx(H, fin);
     Object.keys(PAKET).forEach(function (n) { A['paket.simpan'](txA, { Nama: n, Bagian: PAKET[n][0], items: itemDari(PAKET[n][1], PAKET[n][0]), Catatan: 'Paket reguler (contoh)' }); });
 
@@ -2055,7 +2456,7 @@ var YX = (function () {
     semua.forEach(function (p) {
       if (p.ID_Pesanan === IND.ID_Pesanan || p.ID_Pesanan === KIS.ID_Pesanan) return;
       var pk = PAKET[p.Trip]; if (!pk) return; var h = selisihHari(today, p.Tgl_Mulai);
-      if (h > 16 && acak() < 0.7) return;
+      if (h > 16 && acak() < 0.7 && !WAJIB_KAL[p.ID_Pesanan]) return;
       A['kalkulasi.simpan'](txA, { ID_Pesanan: p.ID_Pesanan, Sumber: 'Paket', Paket: p.Trip, Pax: p.Pax, items: itemDari(pk[1], pk[0]).map(function (x) { x.Asal = 'Paket'; return x; }) });
     });
 
@@ -2077,18 +2478,24 @@ var YX = (function () {
       var pk0 = PAKET[p.Trip]; if (pk0) { var bd = budgetDariPaket(pk0[1], num(p.Pax)); if (bd.length) A['budgettl.simpan'](txA, { ID_Pesanan: p.ID_Pesanan, Pax: num(p.Pax), Asal: 'Kalkulasi', items: bd }); }
     });
 
-    // Rekap: trip yang sudah lewat → tambahan & kunci margin
-    tx.all('Pesanan').forEach(function (p) {
-      var inf = infoPesanan(p, tx.S()); if (!inf.selesai || inf.selesai >= today || !tx.get('Kalkulasi', p.ID_Pesanan)) return;
-      var tamb = [];
-      if (p.ID_Pesanan === ANG.ID_Pesanan) tamb = [{ kolom: 'KONSUM', jenis: 'Over budget', uraian: 'Tambahan makan malam rombongan (hari ke-3)', nominal: 750000 }, { kolom: 'LL', jenis: 'Over budget', uraian: 'Parkir & tol tambahan', nominal: 185000 }];
-      else if (p.ID_Pesanan === IND.ID_Pesanan) tamb = [{ kolom: 'BBM', jenis: 'Non-manifest', uraian: 'BBM bus (dibayar admin)', nominal: 1200000 }, { kolom: 'INSENTIF', jenis: 'Insentif', uraian: 'Insentif CS (Agung)', nominal: 750000 }];
-      else if (acak() < 0.35) tamb = [{ kolom: inf.bagian === 'SB' ? 'KONSUMSB' : 'KONSUM', jenis: 'Over budget', uraian: 'Konsumsi tambahan di lapangan', nominal: Math.round(inf.total * pilih([0.03, 0.05, 0.08]) / 1000) * 1000 }];
-      if (tamb.length || acak() < 0.5) A['rekap.simpan'](txA, { ID_Pesanan: p.ID_Pesanan, Tambahan: tamb, Kapal: inf.bagian === 'SB' ? pilih(['SB Harno', 'SB Bayu', 'SB Samudra']) : '' });
-      var umur = selisihHari(inf.selesai, today);
-      if (umur > 20 || p.ID_Pesanan === IND.ID_Pesanan || p.ID_Pesanan === ANG.ID_Pesanan) { A['rekap.ajukan'](txA, { ID_Pesanan: p.ID_Pesanan }); A['rekap.kunci'](txF, { ID_Pesanan: p.ID_Pesanan, catatan: 'Sesuai nota' }); }
-      else if (umur > 4) A['rekap.ajukan'](txA, { ID_Pesanan: p.ID_Pesanan });
+    // Rekap per kloter: trip yang sudah selesai → koreksi HPP manual (nota lapangan) lalu finalisasi
+    var S0 = tx.S(), kls = kloterSemua(tx.D, S0, today).filter(function (k) { return k.selesai && k.adaKalkulasi; });
+    var idInd = kloterPesanan(IND, S0), idAng = kloterPesanan(ANG, S0), idK15 = kloterPesanan(KLOTER_CONTOH[0], S0), finalIds = [];
+    urutkan(kls, function (k) { return k.inf.mulai; }).forEach(function (k) {
+      var manual = {}, cat = '';
+      if (k.id === idAng) { manual.KONSUM = num(k.kolAuto.KONSUM) + 750000; manual.LL = num(k.kolAuto.LL) + 185000; cat = 'Tambahan makan malam rombongan & parkir/tol (nota TL)'; }
+      else if (k.id === idInd) { manual.BBM = num(k.kolAuto.BBM) + 1200000; manual.INSENTIF = num(k.kolAuto.INSENTIF) + 750000; cat = 'BBM bus dibayar admin · insentif CS'; }
+      else if (k.id === idK15) { manual.KONSUM = num(k.kolAuto.KONSUM) + 240000; cat = 'Konsumsi tambahan di lapangan'; }
+      else if (acak() < 0.3) { var kk = k.bagian === 'SB' ? 'KONSUMSB' : 'KONSUM'; manual[kk] = num(k.kolAuto[kk]) + Math.round(k.penjualan * pilih([0.03, 0.05, 0.08]) / 1000) * 1000; cat = 'Konsumsi tambahan di lapangan'; }
+      var kapal = k.bagian === 'SB' ? pilih(['SB Harno', 'SB Bayu', 'SB Samudra']) : '';
+      if (Object.keys(manual).length || kapal || acak() < 0.3) A['rekap.simpan'](acak() < 0.5 ? txA : txF, { ID_Kloter: k.id, Manual: manual, Kapal: kapal, Catatan: cat });
+      var umur = selisihHari(k.inf.selesai, today);
+      if (umur > 20 || k.id === idInd || k.id === idAng) finalIds.push(k.id);
     });
+    if (finalIds.length) A['rekap.final'](txF, { ids: finalIds, catatan: 'Sesuai nota' });
+    // Persentase & penanda tangan laporan bulan lalu (contoh isian Admin)
+    var ymLalu = geserBulan(today.slice(0, 7), -1);
+    A['laporan.atur'](txF, { Periode: ymLalu, Insentif_Persen: '', Tax_Persen: '', Dividen_Persen: '', Ditahan_Persen: '', Direktur: 'Nadia Putri', Finance: 'Laras Wening', Kota: 'Banyuwangi', Tanggal_TTD: akhirBulan(ymLalu), Catatan: '' });
 
     // Pembayaran & tagihan
     A['bayar.simpan'](txF, { ID_Pesanan: IND.ID_Pesanan, Tanggal: '2026-09-01', Nominal: 65000000, Jenis: 'Pelunasan', Metode: 'Transfer Mandiri', kabari: false });
@@ -2105,7 +2512,7 @@ var YX = (function () {
     buatInvoice(IND, true); buatInvoice(ANG, true); buatInvoice(KIS, true);
     tambahan.filter(function (p) { return selisihHari(today, p.Tgl_Mulai) > -10 && /Private/.test(p.Tab); }).slice(0, 5).forEach(function (p, i) { buatInvoice(p, i < 3); });
 
-    // Biaya operasional (Finance)
+    // Biaya operasional kantor (rincian per kategori → tampil satu baris "Operasional" di Laba Rugi)
     for (var b = -4; b <= 0; b++) {
       var ym = geserBulan(today.slice(0, 7), b);
       [['Gaji & Honor', 'Gaji staf kantor (4 orang)', 18500000], ['Sewa Kantor', 'Sewa kantor Jl. Trenggono', 3500000], ['Listrik, Air & Internet', 'Listrik, air & internet kantor', 1250000 + antara(0, 300000)], ['Marketing & Iklan', 'Iklan Instagram & TikTok', 3000000 + antara(0, 3) * 500000], ['Transport Kantor', 'BBM operasional kantor', 600000 + antara(0, 400000)]].forEach(function (x) {
@@ -2131,14 +2538,16 @@ var YX = (function () {
   // 12. EKSPOR API PUBLIK
   // ==========================================================================
   return {
-    VERSI: VERSI, SKEMA: SKEMA, TABEL_VIRTUAL: TABEL_VIRTUAL, TABEL_APP: TABEL_APP, ANGKA: ANGKA, TEKS_WAJIB: TEKS_WAJIB, PERAN: PERAN, ROUTES: ROUTES, NOTIF_EVENTS: NOTIF_EVENTS, PRESET_PALET: PRESET_PALET,
+    VERSI: VERSI, SKEMA: SKEMA, TABEL_VIRTUAL: TABEL_VIRTUAL, TABEL_APP: TABEL_APP, ANGKA: ANGKA, TEKS_WAJIB: TEKS_WAJIB, PERAN: PERAN, SUPER: SUPER, SEMUA: SEMUA, ROUTES: ROUTES, NOTIF_EVENTS: NOTIF_EVENTS, PRESET_PALET: PRESET_PALET,
+    SETELAN_SUPER: SETELAN_SUPER, DOK_DEFAULT: DOK_DEFAULT, DOK_JENIS: DOK_JENIS, LAP_LABEL_DEFAULT: LAP_LABEL_DEFAULT, LR_LABEL_DEFAULT: LR_LABEL_DEFAULT, KERTAS: KERTAS, normalPeran: normalPeran, migrasi22: migrasi22,
     PENGATURAN_DEFAULT: PENGATURAN_DEFAULT, PENGATURAN_BOLEH: PENGATURAN_BOLEH, MENU_DIATUR: MENU_DIATUR, GRUP_TL: GRUP_TL, REKAP_KOLOM: REKAP_KOLOM, REKAP_LABEL_DEFAULT: REKAP_LABEL_DEFAULT,
     JENIS_TAMBAHAN: JENIS_TAMBAHAN, BIAYA_OPS_KATEGORI: BIAYA_OPS_KATEGORI, WA_PENYEDIA: WA_PENYEDIA, QONTAK_SUMBER: QONTAK_SUMBER, LOGIN_SLIDE_DEFAULT: LOGIN_SLIDE_DEFAULT, PENGATURAN_RAHASIA_MENU: DIATUR_MENU_WA, SINONIM: SINONIM, LABEL_ID: LABEL_ID, LABEL_TGL_PESAN: LABEL_TGL_PESAN, BUTUH_SUMBER: BUTUH_SUMBER,
     Tx: Tx, jalankan: jalankan, dataBoot: dataBoot, isiDemo: isiDemo, ok: ok, fail: fail, aksesMenu: aksesMenu,
     klaimTugas: klaimTugas, selesaikanTugas: selesaikanTugas, tugasTertunda: tugasTertunda, klaimNotif: klaimNotif, selesaikanNotif: selesaikanNotif, adaAntrian: adaAntrian, pengingatHarian: pengingatHarian,
     matriksNotif: matriksNotif, susunKolom: susunKolom, normalHeader: normalHeader, kunciKanonik: kunciKanonik,
     hitung: { indeks: indeks, infoTab: infoTab, infoPesanan: infoPesanan, statusTrip: statusTrip, durasi: durasi, ringkasKalkulasi: ringkasKalkulasi, saranItem: saranItem, tebakKolom: tebakKolom, tebakGrup: tebakGrup, kolomValid: kolomValid, kolomKustom: kolomKustom, namaKolomKustom: namaKolomKustom, labelKolom: labelKolom, kolomDenganKustom: kolomDenganKustom, kolomRekapBaris: kolomRekapBaris, kolomKustomDipakai: kolomKustomDipakai,
-      labelRekap: labelRekap, rekapPesanan: rekapPesanan, rekapDaftar: rekapDaftar, totalRekap: totalRekap, rentangPeriode: rentangPeriode, geserBulan: geserBulan, labaRugi: labaRugi,
+      labelRekap: labelRekap, kloterPesanan: kloterPesanan, rekapUntukPesanan: rekapUntukPesanan, rekapDaftar: rekapDaftar, totalRekap: totalRekap, rentangPeriode: rentangPeriode, geserBulan: geserBulan, akhirBulan: akhirBulan, labaRugi: labaRugi,
+      setelanLaporan: setelanLaporan, hitungLR: hitungLR, barisLaporan: barisLaporan, penandaTangan: penandaTangan, dokSetelan: dokSetelan, reportMargin: reportMargin, jadwalTL: jadwalTL,
       tagihanPesanan: tagihanPesanan, tagihanDaftar: tagihanDaftar, dataInvoice: dataInvoice, saranInvoice: saranInvoice, hitungInvoice: hitungInvoice, rekeningDari: rekeningDari, syaratDari: syaratDari,
       budgetTL: budgetTL, saranBudgetTL: saranBudgetTL, tabRekap: tabRekap, varsEvent: varsEvent, payloadQontak: payloadQontak, sumberKontak: sumberKontak,
       dataManifest: dataManifest, parseItinerary: parseItinerary, checklistDefault: checklistDefault, eventPesanan: eventPesanan, report: report, dashboard: dashboard, verifikasiPublik: verifikasiPublik, dataRekapSheet: dataRekapSheet, kotaNormal: kotaNormal, tataRekap: tataRekap },

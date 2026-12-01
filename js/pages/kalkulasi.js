@@ -181,13 +181,13 @@
     },
     editor: function (el) {
       var box = el.querySelector('#ke'); if (!box) return;
-      var p = Store.get('Pesanan', st.id), inf = HT.infoPesanan(p, Store.S), bagian = inf.bagian, rk = Store.get('Rekap', st.id), kunci = rk && rk.Status === 'Terkunci';
+      var p = Store.get('Pesanan', st.id), inf = HT.infoPesanan(p, Store.S), bagian = inf.bagian, rk = HT.rekapUntukPesanan(Store.D, st.id, Store.S, U.hariIni()), kunci = !!(rk && rk.kunci);
       var pk = paketCocok(p, bagian), cocok = pk.filter(function (k) { return YX.normalHeader(k.Nama) === YX.normalHeader(p.Trip); })[0], k0 = Store.get('Kalkulasi', st.id);
       var o = { pax: st.pax, budget: true };
       box.innerHTML = Hal.kepala({ crumbs: ['Kalkulasi Budget', p.Tab], judul: p.Nama, sub: esc(p.Trip) + ' · ' + esc(inf.jadwal || 'tanpa tanggal') + ' · ' + inf.pax + ' pax · bagian rekap <b>' + (bagian === 'SB' ? 'Sunrise Boat' : 'YukBanyuwangi') + '</b>',
         aksi: '<a class="btn btn--ghost" href="#/kalkulasi">' + ic('arrow-left', 18) + '<span>Daftar</span></a>' + (k0 ? '<a class="btn btn--soft" href="#/budgettl/' + st.id + '">' + ic('wallet-cards', 18) + '<span>Lanjut ke Budgeting TL</span></a>' : '') }) +
         Hal.alurHTML(p) +
-        (kunci ? '<div class="note ok" style="margin:16px 0">' + ic('lock') + '<span>Margin trip ini sudah dikunci Finance — kalkulasi hanya bisa dilihat. Minta Finance membuka kunci bila perlu koreksi.</span></div>' : '') +
+        (kunci ? '<div class="note ok" style="margin:16px 0">' + ic('lock') + '<span>Rekap trip ini sudah <b>difinalisasi</b> — kalkulasi hanya bisa dilihat. Buka finalisasi di menu <a href="#/rekap?bulan=' + (rk.inf.bulan || '') + '&id=' + rk.id + '">Rekapitulasi</a> bila perlu koreksi.</span></div>' : '') +
         '<div class="grid-12" style="margin-top:16px"><div class="card span-8 span-lg-12"><div class="card__head"><div class="card__title"><h2>Sumber kalkulasi</h2><p>Pilih salah satu — item tetap bisa diubah setelahnya.</p></div>' + (st.kotor ? '<span class="badge warn">' + ic('pencil', 14) + 'Belum disimpan</span>' : k0 ? '<span class="badge ok">' + ic('check', 14) + 'Tersimpan ' + esc(C.F.relatif(k0.Diperbarui)) + '</span>' : '') + '</div>' +
         '<div class="sumber-kal">' +
         '<div class="sumber-kal__opsi' + (st.sumber === 'CS' ? ' on' : '') + '"><b>' + ic('file-spreadsheet', 18) + 'File Kalkulasi CS</b><div class="row" style="gap:8px"><input class="input" id="ke-link" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="' + esc(st.link) + '"><button class="btn btn--primary" data-act="impor"' + (kunci ? ' disabled' : '') + '>' + ic('download', 18) + '<span>Impor</span></button></div><small class="muted">' + (p.Link_Kalkulasi ? 'Link diambil dari kolom KALKULASI di sheet.' : 'Kolom KALKULASI di sheet kosong — tempel link file CS di sini.') + ' Format kolom KETERANGAN & BUDGET.</small></div>' +

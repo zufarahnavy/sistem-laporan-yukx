@@ -12,13 +12,14 @@
   function baris() { return Math.max(1, Number(Store.S.INV_BARIS) || 15); }
   function dariInvoice(inv) {
     return { ID_Invoice: inv.ID_Invoice, ID_Pesanan: inv.ID_Pesanan, No_Invoice: inv.No_Invoice, Customer_ID: inv.Customer_ID, Judul: inv.Judul, Tanggal: U.tgl(inv.Tanggal), Bill_To: inv.Bill_To,
-      Item: (U.parseJson(inv.Item, []) || []).map(function (i) { return { desk: i.desk, qty: i.qty, harga: i.harga }; }), Disc: Number(inv.Disc) || 0, DP: Number(inv.DP) || 0, Note_Judul: inv.Note_Judul, Note_Isi: inv.Note_Isi };
+      Item: (U.parseJson(inv.Item, []) || []).map(function (i) { return { desk: i.desk, qty: i.qty, harga: i.harga }; }), Disc: Number(inv.Disc) || 0, DP: Number(inv.DP) || 0, Note_Judul: inv.Note_Judul, Note_Isi: inv.Note_Isi, Label_TTD: inv.Label_TTD || '' };
   }
   function dariSaran(idP) { var s = HT.saranInvoice(Store.D, idP, Store.S, U.hariIni()); if (!s) return null; s.ID_Invoice = ''; s.Item = s.Item.map(function (i) { return { desk: i.desk, qty: i.qty, harga: i.harga }; }); return s; }
   function vDari(f, status) {
     var S = Store.S, lama = f.ID_Invoice ? Store.get('Invoice', f.ID_Invoice) : null, p = Store.get('Pesanan', f.ID_Pesanan) || { Nama: '', Tab: '' }, inf = HT.infoPesanan(p, S);
     var items = f.Item.filter(function (i) { return String(i.desk || '').trim() || Number(i.harga); }), h = HT.hitungInvoice(items, f.Disc, f.DP);
-    return { inv: { No_Invoice: f.No_Invoice, Customer_ID: f.Customer_ID, Tanggal: f.Tanggal, Judul: f.Judul, Note_Judul: f.Note_Judul, Note_Isi: f.Note_Isi, Status: status || (lama ? lama.Status : 'Draft'), Kode_Verifikasi: lama ? lama.Kode_Verifikasi : '' },
+    var invV = { No_Invoice: f.No_Invoice, Customer_ID: f.Customer_ID, Tanggal: f.Tanggal, Judul: f.Judul, Note_Judul: f.Note_Judul, Note_Isi: f.Note_Isi, Label_TTD: f.Label_TTD || '', Status: status || (lama ? lama.Status : 'Draft'), Kode_Verifikasi: lama ? lama.Kode_Verifikasi : '', Penanda_Tangan: lama && !st.kotor ? lama.Penanda_Tangan : '' };
+    return { inv: invV, ttd: HT.penandaTangan(Store.D, S, invV, Store.me.id, !(lama && lama.Penanda_Tangan && !st.kotor && invV.Status !== 'Draft')),
       p: p, inf: inf, items: items, subtotal: h.subtotal, disc: h.disc, total: h.total, dp: h.dp, sisa: h.sisa, rekening: HT.rekeningDari(S), syarat: HT.syaratDari(S, inf),
       billTo: String(f.Bill_To || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean), namaFile: 'Invoice_' + (String(f.Judul || 'Invoice').replace(/[^\w]+/g, '_')) + '_No._' + f.No_Invoice + (lama && Number(lama.Urutan) > 1 ? '_' + lama.Urutan : '') };
   }
@@ -27,7 +28,7 @@
   function daftarRows() {
     var q = st.q.toLowerCase(), S = Store.S;
     return U.urutkan(Store.D.Invoice.filter(function (i) { if (st.filter && i.Status !== st.filter) return false; if (!q) return true; var p = Store.get('Pesanan', i.ID_Pesanan) || {}; return [i.No_Invoice, i.Customer_ID, i.Judul, p.Nama, i.Bill_To].join(' ').toLowerCase().indexOf(q) > -1; }), function (i) { return (i.Tanggal || '') + (i.Dibuat || ''); }, true)
-      .map(function (i) { return HT.dataInvoice(Store.D, i.ID_Invoice, S); }).filter(Boolean);
+      .map(function (i) { return HT.dataInvoice(Store.D, i.ID_Invoice, S, Store.me.id); }).filter(Boolean);
   }
   function tabelDaftar() {
     return UI.tabel({ baris: daftarRows(), klik: function (v) { return v.inv.ID_Invoice; }, kosong: 'Belum ada invoice', kosongIkon: 'receipt', kosongTeks: Store.isAdmin() ? 'Buat invoice pertama dari tombol di atas atau dari detail pesanan.' : '',
@@ -52,7 +53,7 @@
   function totalHTML(f) {
     var v = vDari(f), tg = f.ID_Pesanan ? HT.tagihanPesanan(Store.D, HT.indeks(Store.D), Store.get('Pesanan', f.ID_Pesanan) || {}, Store.S, U.hariIni()) : null;
     return '<dl class="kv"><dt>Subtotal</dt><dd>' + U.rp(v.subtotal) + '</dd><dt>Disc</dt><dd>' + U.rp(v.disc) + '</dd><dt>Total</dt><dd>' + U.rp(v.total) + '</dd><dt>DP</dt><dd>' + U.rp(v.dp) + '</dd><dt><b>' + esc(Store.S.INV_SISA_LABEL || 'Sisa pembayaran') + '</b></dt><dd><b>' + U.rp(v.sisa) + '</b></dd></dl>' +
-      (tg ? '<p class="help muted" style="margin-top:6px">Tercatat terbayar: ' + U.rp(tg.terbayar) + ' (DP di sheet ' + U.rp(tg.dp) + (tg.bayar ? ' + Finance ' + U.rp(tg.bayar) : '') + ').</p>' : '');
+      (tg ? '<p class="help muted" style="margin-top:6px">Tercatat terbayar: ' + U.rp(tg.terbayar) + ' (DP di sheet ' + U.rp(tg.dp) + (tg.bayar ? ' + dicatat ' + U.rp(tg.bayar) : '') + ').</p>' : '');
   }
   var token = 0;
   async function pratinjau(el) {
@@ -62,7 +63,7 @@
     var v = vDari(st.f); Dok.panelHalaman(box, k, { judul: (st.f.Judul || 'Invoice') + ' ' + (st.f.No_Invoice || ''), nama: 'Invoice_' + String(st.f.Judul || 'Invoice').replace(/[^\w]+/g, '_') + '_No._' + (st.f.No_Invoice || ''), sub: 'Pratinjau dari isian saat ini · ' + (v && v.p ? v.p.Nama : '') });
   }
   var pratinjauNanti = C.debounce(pratinjau, 320);
-  function payload() { var f = st.f; return { ID_Invoice: f.ID_Invoice, ID_Pesanan: f.ID_Pesanan, No_Invoice: String(f.No_Invoice || '').trim(), Customer_ID: String(f.Customer_ID || '').trim(), Judul: f.Judul, Tanggal: f.Tanggal, Bill_To: f.Bill_To, Item: f.Item, Disc: f.Disc, DP: f.DP, Note_Judul: f.Note_Judul, Note_Isi: f.Note_Isi }; }
+  function payload() { var f = st.f; return { ID_Invoice: f.ID_Invoice, ID_Pesanan: f.ID_Pesanan, No_Invoice: String(f.No_Invoice || '').trim(), Customer_ID: String(f.Customer_ID || '').trim(), Judul: f.Judul, Tanggal: f.Tanggal, Bill_To: f.Bill_To, Item: f.Item, Disc: f.Disc, DP: f.DP, Note_Judul: f.Note_Judul, Note_Isi: f.Note_Isi, Label_TTD: f.Label_TTD || '' }; }
   async function simpan(el, b) {
     if (!st.f.ID_Pesanan) { UI.toast('Pilih pesanan dulu.', 'warn'); return null; }
     var r = await C.aksi('invoice.simpan', payload(), { btn: b, diam: !b, diamProses: !b });
@@ -82,7 +83,7 @@
     var L = UI.langkah('Menerbitkan invoice', ['Menyimpan isian invoice', 'Membuat PDF A4', 'Menyimpan ke Google Drive'].concat(pilih.wa || pilih.email ? ['Mengantrekan kiriman ke tamu'] : []));
     L.aktif(0); var id = await simpan(el, null); if (!id) { L.gagal(0, 'Periksa isian invoice.'); L.tutup(false); return; }
     try {
-      L.aktif(1); var v = HT.dataInvoice(Store.D, id, Store.S); v.inv = Object.assign({}, v.inv, { Status: 'Terbit' });
+      L.aktif(1); var v = HT.dataInvoice(Store.D, id, Store.S, Store.me.id); v.ttd = HT.penandaTangan(Store.D, Store.S, Object.assign({}, v.inv, { Penanda_Tangan: '' }), Store.me.id, true); v.inv = Object.assign({}, v.inv, { Status: 'Terbit' });
       var k = await Dok.tataInvoice(v), b64 = await Dok.pdfBase64(k);
       L.aktif(2); var res = await C.api('dokumen.simpan', { jenis: 'invoice', ref: id, file: { name: v.namaFile + '.pdf', mime: 'application/pdf', b64: b64 }, kirim: pilih });
       if (!res.success) { L.gagal(2, res.message); L.tutup(false); return; }
@@ -138,7 +139,10 @@
         '<section class="card"><h2 class="card-h">Rincian</h2><div id="iv-item">' + itemHTML(f, ro) + '</div>' +
         '<div class="form" style="margin-top:16px"><div class="field"><label for="iv-disc">Disc</label><div class="input-group"><span class="addon">Rp</span><input class="input num" id="iv-disc" data-f="Disc" data-uang inputmode="numeric" value="' + (f.Disc ? Number(f.Disc).toLocaleString('id-ID') : '') + '"' + (ro ? ' disabled' : '') + '></div></div>' +
         '<div class="field"><label for="iv-dp">DP</label><div class="input-group"><span class="addon">Rp</span><input class="input num" id="iv-dp" data-f="DP" data-uang inputmode="numeric" value="' + (f.DP ? Number(f.DP).toLocaleString('id-ID') : '') + '"' + (ro ? ' disabled' : '') + '></div></div></div><div id="iv-total" style="margin-top:12px">' + totalHTML(f) + '</div></section>' +
-        '<section class="card"><h2 class="card-h">Note</h2><div class="form"><div class="field"><label for="iv-nj">Judul note</label><input class="input" id="iv-nj" data-f="Note_Judul" value="' + esc(f.Note_Judul) + '"' + (ro ? ' disabled' : '') + '></div><div class="field"><label for="iv-ni">Teks note</label><input class="input" id="iv-ni" data-f="Note_Isi" value="' + esc(f.Note_Isi) + '"' + (ro ? ' disabled' : '') + '></div></div><p class="help muted" style="margin-top:8px">Rekening, syarat & ketentuan, tanda tangan dan cap diatur Admin di Pengaturan → Perusahaan & Invoice.</p></section>' +
+        '<section class="card"><h2 class="card-h">Note</h2><div class="form"><div class="field"><label for="iv-nj">Judul note</label><input class="input" id="iv-nj" data-f="Note_Judul" value="' + esc(f.Note_Judul) + '"' + (ro ? ' disabled' : '') + '></div><div class="field"><label for="iv-ni">Teks note</label><input class="input" id="iv-ni" data-f="Note_Isi" value="' + esc(f.Note_Isi) + '"' + (ro ? ' disabled' : '') + '></div></div></section>' +
+        (function () { var lama = f.ID_Invoice ? Store.get('Invoice', f.ID_Invoice) : null, beku = lama && lama.Status === 'Terbit' && lama.Penanda_Tangan ? U.parseJson(lama.Penanda_Tangan, null) : null, saya = Store.saya() || {};
+          return '<section class="card"><h2 class="card-h">Penanda tangan</h2><div class="form"><div class="field field--full"><label for="iv-ttd">Teks di bawah tanda tangan</label><input class="input" id="iv-ttd" data-f="Label_TTD" maxlength="40" value="' + esc(f.Label_TTD || '') + '" placeholder="' + esc(saya.Jabatan || Store.S.INV_TTD_LABEL || 'Finance') + '"' + (ro ? ' disabled' : '') + '><div class="help">Kosong = jabatan Anda di Profil. Tanda tangan & cap mengikuti <b>Admin yang menerbitkan</b> (dibekukan saat terbit).</div></div></div>' +
+            '<p class="help muted" style="margin-top:8px">' + (beku ? 'Terbit oleh <b>' + esc(beku.nama || '-') + '</b> (' + esc(beku.jabatan || '') + '). Terbitkan ulang = memakai tanda tangan Anda.' : 'Akan memakai tanda tangan & cap: <b>' + esc(saya.Nama || Store.me.nama) + '</b>' + (saya.TTD_URL ? '' : ' — <a href="#" data-act="profilTtd">unggah tanda tangan di Profil</a> (sementara memakai bawaan Pengaturan)')) + '. Rekening & syarat diatur di Pengaturan → Invoice.</p></section>'; })() +
         '</div><aside class="mf-samping mf-samping--gulir"><div class="card card--tight" id="iv-status">' + H.statusHTML() + '</div><div class="card card--pad0 kertas-panel"><div class="kertas-panel__h"><b>Pratinjau</b><small class="muted">Sama persis dengan PDF</small></div><div id="iv-kertas" class="kertas-tumpuk">' + UI.kerangka(6, 3) + '</div></div></aside></div>';
       var form = box.querySelector('#iv-form');
       function ubah() { st.kotor = true; box.querySelector('#iv-total').innerHTML = totalHTML(st.f); pratinjauNanti(el); }
@@ -157,6 +161,7 @@
         itTambah: function () { if (st.f.Item.length >= baris()) return; st.f.Item.push({ desk: '', qty: 1, harga: 0 }); box.querySelector('#iv-item').innerHTML = itemHTML(st.f, ro); var r = box.querySelectorAll('[data-it="desk"]'); r[r.length - 1].focus(); ubah(); },
         itHapus: function (d) { st.f.Item.splice(+d.i, 1); if (!st.f.Item.length) st.f.Item.push({ desk: '', qty: 1, harga: 0 }); box.querySelector('#iv-item').innerHTML = itemHTML(st.f, ro); ubah(); },
         simpan: async function (d, b) { if (await simpan(el, b)) H.editor(el); },
+        profilTtd: function () { App.profil(); },
         terbit: function () { terbit(el); },
         unduh: async function () { var v = vDari(st.f), k = await Dok.tataInvoice(v); if (!Dok.bolehUnduh()) return; var selesai = UI.proses('Membuat PDF'); try { (await Dok.pdfDari(k)).save(Dok.namaFile(v.namaFile) + '.pdf'); selesai(true, 'PDF diunduh'); C.api('laporan.catat', { jenis: 'invoice', periode: v.inv.No_Invoice, format: 'pdf' }, { senyap: true }); } catch (e) { selesai(false); UI.toast(e.message, 'err'); } },
         kirim: async function (d, b) {

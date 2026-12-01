@@ -108,9 +108,12 @@
       return (d.Pesanan || []).length + (d.hapus || []).length;
     },
     S_: function () { var o = {}; Object.keys(YX.PENGATURAN_DEFAULT).forEach(function (k) { o[k] = YX.PENGATURAN_DEFAULT[k][0]; }); (this.D ? this.D.Pengaturan : []).forEach(function (r) { o[r.Kunci] = r.Nilai; }); return o; },
-    isAdmin: function () { return this.me && this.me.peran === 'Admin'; },
-    isFin: function () { return this.me && this.me.peran === 'Finance'; },
-    boleh: function (menu) { return !!this.me && YX.aksesMenu(this.S, menu, this.me.peran); },
+    // v2.2: dua peran — Superadmin (kelola akun, metode masuk, PIN) & Admin (semua pekerjaan operasional & keuangan)
+    isSuper: function () { return !!this.me && YX.normalPeran(this.me.peran) === 'Superadmin'; },
+    isAdmin: function () { return !!this.me; },
+    isFin: function () { return !!this.me; },
+    boleh: function () { return !!this.me; },
+    saya: function () { return this.me && this.D ? this.get('Pengguna', this.me.id) : null; },
     get: function (t, id) { var k = YX.SKEMA[t].key; return (this.D[t] || []).find(function (r) { return String(r[k]) === String(id); }) || null; }
   };
 
@@ -127,14 +130,15 @@
       hash: function (pin, salt) { return sha256(salt + ':' + pin); },
       demo: DEMO,
       waSiap: function () { return DEMO ? true : !!Store.info.waSiap; },
-      sisaEmail: function () { return 100; }
+      sisaEmail: function () { return 100; },
+      googleSiap: function () { var r = Store.info && Store.info.rahasia && Store.info.rahasia.GOOGLE_CLIENT_ID; return DEMO ? true : !!(r && r.ada); }
     };
   }
 
   // ---------------------------------------------------------------- API
   var Perf = { rows: [], add: function (a, t, s) { this.rows.push({ aksi: a, total: t, server: s == null ? null : s, net: s == null ? null : t - s }); if (this.rows.length > 120) this.rows.shift(); }, table: function () { console.table(this.rows.slice(-30)); } };
   window.Perf = Perf;
-  var BACA = /^(boot|ping|verifikasi\.publik|sistem\.status|sumber\.(tarik|info)|kalkulasi\.baca|itinerary\.baca|aset\.data|wa\.audiens|wa\.device|wa\.statusApi|wa\.templateApi|qontak\.tes|login\.info)$/;
+  var BACA = /^(boot|ping|verifikasi\.publik|sistem\.status|sumber\.(tarik|info)|kalkulasi\.baca|itinerary\.baca|aset\.data|wa\.audiens|wa\.device|wa\.statusApi|wa\.templateApi|qontak\.tes|login\.info|log\.baca)$/;
 
   async function apiOnce(action, data, timeout, reqId) {
     var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, timeout), t0 = performance.now();
@@ -190,6 +194,7 @@
         if (!lok.success) { Store.D = JSON.parse(snap); if (!opt.diam) UI.toast(lok.message, 'err'); return (hasilAkhir = lok); }
         if (DEMO) {
           await sleep(action.indexOf('pesanan.') === 0 ? 420 : 160);   // simulasi jeda tulis ke Google Sheets
+          if (lok.changes && lok.changes.Pengaturan) { lok.changes.Pengaturan.forEach(function (r) { Store.S[r.Kunci] = r.Nilai; }); Tema.terapkan(Store.S); }
           Store.simpanCache(); App.segarkan();
           if (lok.message && !opt.diam) UI.toast(lok.message, 'ok');
           if ((lok.jobs && lok.jobs.length) || lok.nq) Pekerja.jalan();

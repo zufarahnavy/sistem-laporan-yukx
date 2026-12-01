@@ -1,7 +1,8 @@
 /* =====================================================================
    YukBanyuwangi — app.js : boot tanpa layout shift, halaman masuk (slideshow
-   gambar diatur Admin), shell (sidebar, topbar, bottom nav), router hash, Cmd/Ctrl+K,
-   lonceng tindakan, indikator sinkron Google Sheets, profil.
+   gambar diatur Admin; username/email + PIN dan/atau Google — diatur Superadmin),
+   shell (sidebar, topbar, bottom nav), router hash, Cmd/Ctrl+K, lonceng tindakan,
+   indikator sinkron Google Sheets, profil (jabatan, tanda tangan & cap).
    ===================================================================== */
 (function () {
   'use strict';
@@ -15,22 +16,23 @@
     { id: 'kalkulasi', label: 'Kalkulasi Budget', ikon: 'calculator' },
     { id: 'budgettl', label: 'Budgeting TL', ikon: 'wallet-cards' },
     { id: 'manifest', label: 'Manifest Tim Lapang', ikon: 'clipboard-list' },
+    { id: 'tim', label: 'Tim Lapang & Jadwal', ikon: 'users-round' },
     { id: 'kalender', label: 'Kalender Trip', ikon: 'calendar-days' },
     { grup: 'Keuangan & laporan' },
     { id: 'invoice', label: 'Invoice', ikon: 'receipt' },
-    { id: 'tagihan', label: 'Tagihan', ikon: 'hand-coins', atur: true },
+    { id: 'tagihan', label: 'Tagihan', ikon: 'hand-coins' },
     { id: 'rekap', label: 'Rekapitulasi', ikon: 'chart-column' },
-    { id: 'labarugi', label: 'Laba Rugi', ikon: 'trending-up', atur: true },
-    { id: 'report', label: 'Report & Analitik', ikon: 'chart-pie', atur: true },
+    { id: 'labarugi', label: 'Laporan Keuangan', ikon: 'trending-up' },
+    { id: 'report', label: 'Report & Analitik', ikon: 'chart-pie' },
     { grup: 'Sistem' },
-    { id: 'wa', label: 'WhatsApp & CRM', ikon: 'message-circle', peran: 'Admin' },
-    { id: 'pengaturan', label: 'Pengaturan', ikon: 'settings', peran: 'Admin' },
-    { id: 'log', label: 'Log Aktivitas', ikon: 'history' }
+    { id: 'wa', label: 'WhatsApp & CRM', ikon: 'message-circle' },
+    { id: 'pengaturan', label: 'Pengaturan', ikon: 'settings' },
+    { id: 'log', label: 'Audit Log', ikon: 'history' }
   ];
-  var BAWAH = { Admin: ['dashboard', 'pesanan', 'manifest', 'rekap'], Finance: ['dashboard', 'tagihan', 'rekap', 'labarugi'] };
+  var BAWAH = ['dashboard', 'pesanan', 'manifest', 'rekap'];
 
   // ---------------------------------------------------------------- halaman masuk: data (sebelum login)
-  var KUNCI_LOGIN = ['APP_NAMA', 'APP_TAGLINE', 'LOGO_URL', 'FAVICON_URL', 'PALET', 'FONT_BODY', 'FONT_HEAD', 'PT_WEB', 'LOGIN_JUDUL', 'LOGIN_SUB', 'LOGIN_SLIDE', 'LOGIN_INTERVAL', 'LOGIN_ANIMASI', 'LOGIN_KARTU_JUDUL', 'LOGIN_KARTU_SUB', 'LOGIN_TAUTAN_LABEL', 'LOGIN_TAUTAN_URL', 'LOGIN_BANTUAN'];
+  var KUNCI_LOGIN = ['APP_NAMA', 'APP_TAGLINE', 'LOGO_URL', 'FAVICON_URL', 'PALET', 'FONT_BODY', 'FONT_HEAD', 'PT_WEB', 'LOGIN_JUDUL', 'LOGIN_SUB', 'LOGIN_SLIDE', 'LOGIN_INTERVAL', 'LOGIN_ANIMASI', 'LOGIN_KARTU_JUDUL', 'LOGIN_KARTU_SUB', 'LOGIN_TAUTAN_LABEL', 'LOGIN_TAUTAN_URL', 'LOGIN_BANTUAN', 'LOGIN_METODE'];
   function setelanMasuk() {
     var d = {}; KUNCI_LOGIN.forEach(function (k) { d[k] = (YX.PENGATURAN_DEFAULT[k] || [''])[0]; });
     var simpan = C.LS.get('yb:login', null) || {};
@@ -42,6 +44,7 @@
     if (!Array.isArray(l) || !l.length) l = bawaan.map(function (x, i) { return i === 0 ? Object.assign({}, x, { judul: S.LOGIN_JUDUL || x.judul, sub: S.LOGIN_SUB || x.sub }) : x; });
     return l.slice(0, 8).map(function (x, i) { return { img: x.img || bawaan[i % bawaan.length].img, judul: x.judul || '', sub: x.sub || '' }; });
   }
+  function ikonGoogle() { return '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>'; }
   function tautanSitus(S) { var u = S.LOGIN_TAUTAN_URL || (S.PT_WEB ? 'https://' + String(S.PT_WEB).replace(/^https?:\/\//, '') : ''); return /^https:\/\//.test(u) ? u : ''; }
 
   var App = {
@@ -89,9 +92,16 @@
     },
 
     // ------------------------------------------------------------ halaman masuk (slideshow + kartu)
+    /** Metode masuk aktif: {pin, google, clientId}. Server: dari login.info (Client ID dari Script Properties). Demo: dari pengaturan. */
+    metodeMasuk: function (S) {
+      if (C.DEMO) { var m = S.LOGIN_METODE || 'keduanya'; return { pin: m !== 'google', google: m !== 'pin', clientId: 'demo' }; }
+      var i = C.LS.get('yb:loginMetode', null) || { metode: S.LOGIN_METODE || 'keduanya', google: null };
+      var g = i.metode !== 'pin' && i.google && i.google.clientId ? i.google.clientId : '';
+      return { pin: i.metode !== 'google' || !g, google: !!g, clientId: g };
+    },
     renderLogin: function (pesan) {
       var S = setelanMasuk(), nama = S.APP_NAMA || 'YukBanyuwangi', app = document.getElementById('app'), self = this;
-      var logo = S.LOGO_URL || 'assets/logo-yb.png', situs = tautanSitus(S), ingat = C.LS.get('yb:ingat', '');
+      var logo = S.LOGO_URL || 'assets/logo-yb.png', situs = tautanSitus(S), ingat = C.LS.get('yb:ingat', ''), M = this.metodeMasuk(S);
       app.innerHTML = '<div class="masuk2">' +
         '<div class="masuk2__panggung" id="lg-panggung" aria-hidden="true"></div>' +
         '<header class="masuk2__atas"><a class="masuk2__merek" href="' + (situs ? esc(situs) : '#') + '" tabindex="-1"><img src="' + esc(logo) + '" alt="" width="40" height="40" onerror="this.src=\'assets/logo-yb.png\'"><span><b>' + esc(nama) + '</b><small>' + esc(S.APP_TAGLINE || '') + '</small></span></a>' +
@@ -101,33 +111,75 @@
         (C.DEMO ? '<p class="masuk__demo">' + ic('sparkles', 16) + '<span>Mode Demo — data contoh tersimpan di perangkat ini.</span></p>' : '') +
         '<div class="masuk2__salam"><h2>' + esc(S.LOGIN_KARTU_JUDUL || 'Selamat datang kembali') + '</h2><p>' + esc(S.LOGIN_KARTU_SUB || '') + '</p></div>' +
         (pesan ? '<div class="note danger">' + ic('circle-alert') + '<span>' + esc(pesan) + '</span></div>' : '') +
-        '<div class="field"><label for="lg-email">Email</label><input class="input input--besar" id="lg-email" type="email" autocomplete="username" required placeholder="nama@yukbanyuwangi.co.id" value="' + esc(ingat) + '"></div>' +
-        '<div class="field"><label for="lg-pin">PIN</label><div class="masuk2__pin"><input class="input input--besar" id="lg-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required placeholder="6 angka"><button type="button" class="masuk2__mata" id="lg-mata" aria-label="Tampilkan PIN" aria-pressed="false">' + ic('eye', 20) + '</button></div></div>' +
-        '<div class="masuk2__baris"><label class="check"><input type="checkbox" id="lg-ingat"' + (ingat ? ' checked' : '') + '><span>Ingat email saya</span></label><button type="button" class="link-btn" id="lg-lupa">Lupa PIN?</button></div>' +
-        '<button class="btn btn--besar btn--block masuk2__tombol" type="submit" id="lg-btn"><span>Masuk</span></button>' +
-        (C.DEMO ? '<div class="masuk__akun"><span class="muted">Coba sebagai (PIN 123456)</span><div><button type="button" data-demo="admin@yukbanyuwangi.demo">' + UI.avatar('Nadia Putri', '', 'sm') + '<span><b>Nadia</b><small>Admin</small></span></button><button type="button" data-demo="finance@yukbanyuwangi.demo">' + UI.avatar('Laras Wening', '', 'sm') + '<span><b>Laras</b><small>Finance</small></span></button></div></div>' : '') +
+        (M.pin ? '<div class="field"><label for="lg-id">Username atau email</label><input class="input input--besar" id="lg-id" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required placeholder="mis. nadia" value="' + esc(ingat) + '"></div>' +
+          '<div class="field"><label for="lg-pin">PIN</label><div class="masuk2__pin"><input class="input input--besar" id="lg-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required placeholder="6 angka"><button type="button" class="masuk2__mata" id="lg-mata" aria-label="Tampilkan PIN" aria-pressed="false">' + ic('eye', 20) + '</button></div></div>' +
+          '<div class="masuk2__baris"><label class="check"><input type="checkbox" id="lg-ingat"' + (ingat ? ' checked' : '') + '><span>Ingat username saya</span></label><button type="button" class="link-btn" id="lg-lupa">Lupa PIN?</button></div>' +
+          '<button class="btn btn--besar btn--block masuk2__tombol" type="submit" id="lg-btn"><span>Masuk</span></button>' : '') +
+        (M.pin && M.google ? '<div class="masuk2__atau"><span>atau</span></div>' : '') +
+        (M.google ? '<div class="masuk2__google" id="lg-google">' + (C.DEMO ? '<button type="button" class="btn btn--besar btn--block btn--google" id="lg-gdemo">' + ikonGoogle() + '<span>Masuk dengan Google</span></button>' : '<div class="masuk2__gmuat">' + UI.putar(16) + '<span>Memuat tombol Google…</span></div>') + '</div>' +
+          (M.pin ? '' : '<p class="muted" style="font-size:13px;text-align:center;margin:0">Masuk memakai akun Gmail yang sudah didaftarkan Superadmin.</p>') : '') +
+        (C.DEMO ? '<div class="masuk__akun"><span class="muted">Coba sebagai (PIN 123456)</span><div>' +
+          [['nadia', 'Nadia Putri', 'Superadmin'], ['laras', 'Laras Wening', 'Admin · Finance'], ['bagas', 'Bagas Saputra', 'Admin']].map(function (a) { return '<button type="button" data-demo="' + a[0] + '">' + UI.avatar(a[1], '', 'sm') + '<span><b>' + esc(a[1].split(' ')[0]) + '</b><small>' + esc(a[2]) + '</small></span></button>'; }).join('') + '</div></div>' : '') +
         '<p class="masuk2__bantu">' + esc(S.LOGIN_BANTUAN || '') + '</p>' +
         '</form></section></div>';
       this.slideMasuk(S);
       var pin = app.querySelector('#lg-pin'), form = app.querySelector('#form-login');
-      pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
-      app.querySelector('#lg-mata').onclick = function () { var lihat = pin.type === 'password'; pin.type = lihat ? 'text' : 'password'; this.setAttribute('aria-pressed', String(lihat)); this.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Tampilkan PIN'); this.innerHTML = ic(lihat ? 'eye-off' : 'eye', 20); pin.focus(); };
-      app.querySelector('#lg-lupa').onclick = function () { UI.modal({ judul: 'Lupa PIN?', ukuran: 'sm', isi: '<p>PIN diatur ulang oleh <b>Admin pengelola</b> lewat <b>Pengaturan → Pengguna → Reset PIN</b>. PIN baru tampil sekali di layar Admin — minta langsung kepadanya, lalu ganti lewat menu Profil setelah masuk.</p>', aksi: [{ label: 'Mengerti', kelas: 'btn--primary' }] }); };
-      app.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { app.querySelector('#lg-email').value = b.dataset.demo; pin.value = '123456'; form.requestSubmit(); }; });
+      if (pin) {
+        pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
+        app.querySelector('#lg-mata').onclick = function () { var lihat = pin.type === 'password'; pin.type = lihat ? 'text' : 'password'; this.setAttribute('aria-pressed', String(lihat)); this.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Tampilkan PIN'); this.innerHTML = ic(lihat ? 'eye-off' : 'eye', 20); pin.focus(); };
+        app.querySelector('#lg-lupa').onclick = function () { UI.modal({ judul: 'Lupa PIN?', ukuran: 'sm', isi: '<p>PIN diatur ulang oleh <b>Superadmin</b> lewat <b>Pengaturan → Pengguna → Atur / reset PIN</b>. Minta PIN baru langsung kepadanya, lalu ganti lewat menu Profil setelah masuk.</p>' + (M.google ? '<p class="muted">Email Gmail Anda sudah terdaftar? Gunakan tombol <b>Masuk dengan Google</b>.</p>' : ''), aksi: [{ label: 'Mengerti', kelas: 'btn--primary' }] }); };
+      }
+      app.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { if (!pin) { UI.toast('Masuk dengan PIN dinonaktifkan — gunakan Google (simulasi).', 'info'); return; } app.querySelector('#lg-id').value = b.dataset.demo; pin.value = '123456'; form.requestSubmit(); }; });
       form.onsubmit = function (e) {
-        e.preventDefault(); var em = app.querySelector('#lg-email').value;
-        try { if (app.querySelector('#lg-ingat').checked) C.LS.set('yb:ingat', em.trim()); else C.LS.del('yb:ingat'); } catch (er) { }
-        self.masuk(em, pin.value, app.querySelector('#lg-btn'), [pin]);
+        e.preventDefault(); if (!pin) return; var id = app.querySelector('#lg-id').value;
+        try { if (app.querySelector('#lg-ingat').checked) C.LS.set('yb:ingat', id.trim()); else C.LS.del('yb:ingat'); } catch (er) { }
+        self.masuk(id, pin.value, app.querySelector('#lg-btn'), [pin]);
       };
+      var gd = app.querySelector('#lg-gdemo'); if (gd) gd.onclick = function () { self.pilihAkunGoogleDemo(gd); };
+      if (M.google && !C.DEMO) this.pasangGoogle(M.clientId);
       if (!C.DEMO) {
         fetch(C.CFG.GAS_URL + '?w=pub', { mode: 'no-cors', cache: 'no-store' }).catch(function () { });
         C.api('login.info', {}, { senyap: true, tries: 1 }).then(function (r) {
           if (!r || !r.success || !r.data || !r.data.S) return;
-          var lama = JSON.stringify(pilihKunci(setelanMasuk())); C.LS.set('yb:login', r.data.S);
-          if (JSON.stringify(pilihKunci(Object.assign(setelanMasuk(), r.data.S))) !== lama && document.getElementById('lg-panggung') && !Store.me) { C.Tema.terapkan(r.data.S, false); self.renderLogin(pesan); }
+          var lama = JSON.stringify([pilihKunci(setelanMasuk()), C.LS.get('yb:loginMetode', null)]);
+          C.LS.set('yb:login', r.data.S); C.LS.set('yb:loginMetode', { metode: r.data.metode || 'keduanya', google: r.data.google || null });
+          if (JSON.stringify([pilihKunci(Object.assign(setelanMasuk(), r.data.S)), C.LS.get('yb:loginMetode', null)]) !== lama && document.getElementById('lg-panggung') && !Store.me) { C.Tema.terapkan(r.data.S, false); self.renderLogin(pesan); }
         });
       }
-      setTimeout(function () { var e = app.querySelector(ingat ? '#lg-pin' : '#lg-email'); if (e && window.innerWidth > 860) e.focus(); }, 300);
+      setTimeout(function () { var e = app.querySelector(ingat ? '#lg-pin' : '#lg-id'); if (e && window.innerWidth > 860) e.focus(); }, 300);
+    },
+    /** Tombol resmi Google Identity Services (ID token → diverifikasi server lewat auth.google). */
+    pasangGoogle: function (clientId) {
+      var self = this;
+      function siap() {
+        var box = document.getElementById('lg-google'); if (!box || !window.google || !google.accounts || !google.accounts.id) return;
+        try {
+          google.accounts.id.initialize({ client_id: clientId, callback: function (r) { self.masukGoogle(r && r.credential); }, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, itp_support: true });
+          box.innerHTML = ''; var w = Math.min(400, Math.max(240, box.clientWidth || 320));
+          google.accounts.id.renderButton(box, { theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', width: w, locale: 'id' });
+        } catch (e) { box.innerHTML = '<p class="muted" style="font-size:13px">Tombol Google gagal dimuat: ' + esc(e.message) + '</p>'; }
+      }
+      if (window.google && window.google.accounts) { siap(); return; }
+      if (document.getElementById('gsi-js')) { document.getElementById('gsi-js').addEventListener('load', siap); return; }
+      var sc = document.createElement('script'); sc.id = 'gsi-js'; sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.defer = true;
+      sc.onload = siap; sc.onerror = function () { var box = document.getElementById('lg-google'); if (box) box.innerHTML = '<p class="muted" style="font-size:13px;text-align:center">Tombol Google tidak bisa dimuat (periksa koneksi atau pemblokir iklan).</p>'; };
+      document.head.appendChild(sc);
+    },
+    /** Mode Demo: simulasi pemilih akun Google (tanpa Google sungguhan). */
+    pilihAkunGoogleDemo: function (btn) {
+      var self = this, list = Store.D.Pengguna.filter(function (u) { return u.Status === 'Aktif' && u.Email; });
+      var h = UI.modal({ judul: 'Pilih akun Google', sub: 'Simulasi Mode Demo — di server, Google memverifikasi akun sungguhan.', ukuran: 'sm',
+        isi: '<div class="stack" style="gap:6px">' + list.map(function (u) { return '<button class="menu-item" data-em="' + esc(u.Email) + '" style="min-height:58px">' + UI.avatar(u.Nama, u.Foto_URL, 'sm') + '<span class="row__text"><b style="display:block">' + esc(u.Nama) + '</b><small class="muted">' + esc(u.Email) + '</small></span></button>'; }).join('') +
+          '<button class="menu-item" data-em="tamu.tidak.terdaftar@gmail.com" style="min-height:58px">' + UI.avatar('?', '', 'sm') + '<span class="row__text"><b style="display:block">Akun lain</b><small class="muted">tamu.tidak.terdaftar@gmail.com (belum didaftarkan)</small></span></button></div>' });
+      h.el.addEventListener('click', function (e) { var b = e.target.closest('[data-em]'); if (!b) return; h.tutup(); self.masukGoogle('demo:' + b.dataset.em, btn); });
+    },
+    masukGoogle: async function (credential, btn) {
+      if (!credential) { UI.toast('Masuk dengan Google dibatalkan.', 'warn'); return; }
+      var selesai = UI.proses('Memeriksa akun Google');
+      var r = await C.api('auth.google', { credential: credential });
+      selesai(r.success);
+      if (!r.success) { UI.toast(r.message, 'err', 6000); return; }
+      this.selesaiMasuk(r, btn);
     },
     /** Slideshow halaman masuk: gambar bergerak pelan (zoom & geser), teks per slide, indikator klik. */
     slideMasuk: function (S) {
@@ -150,21 +202,25 @@
       function mulai() { clearInterval(App._slide); if (n > 1) App._slide = setInterval(function () { if (!document.getElementById('lg-panggung')) { clearInterval(App._slide); return; } if (!document.hidden) tampil(i + 1); }, det * 1000); }
       tampil(0); mulai();
     },
-    masuk: async function (email, pin, btn, pins) {
+    masuk: async function (id, pin, btn, pins) {
       if (btn.classList.contains('loading')) return;
-      if (!/^\S+@\S+\.\S+$/.test(email)) { UI.toast('Masukkan email yang valid.', 'err'); return; }
+      id = String(id || '').trim();
+      if (id.length < 3) { UI.toast('Masukkan username atau email.', 'err'); return; }
       if (!/^\d{6}$/.test(pin)) { UI.toast('PIN harus 6 angka.', 'err'); return; }
       var label = btn.innerHTML; btn.classList.add('loading'); btn.innerHTML = UI.putar(18) + '<span>Memeriksa…</span>';
-      var r = await C.api('auth.login', { email: email.trim(), pin: pin });
+      var r = await C.api('auth.login', { id: id, pin: pin });
       if (!r.success) {
         btn.classList.remove('loading'); btn.innerHTML = label; UI.toast(r.message, 'err');
         var box = pins[0].closest('.masuk2__pin') || pins[0]; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); pins.forEach(function (p) { p.value = ''; }); pins[0].focus(); return;
       }
       btn.innerHTML = UI.putar(18) + '<span>Menyiapkan data…</span>';
+      this.selesaiMasuk(r, btn, label);
+    },
+    selesaiMasuk: async function (r, btn, label) {
       Store.token = r.data.token; Store.me = r.data.me;
       C.LS.set(C.DEMO ? 'yb:sesi:demo' : 'yb:sesi', { token: r.data.token, me: r.data.me, exp: Date.now() + 12 * 3600e3 });
       if (r.data.boot) Store.setBoot(r.data.boot);
-      else if (!C.DEMO) { var b = await C.api('boot', {}); if (!b.success) { UI.toast(b.message, 'err'); btn.classList.remove('loading'); btn.innerHTML = label; return; } Store.setBoot(b.data); }
+      else if (!C.DEMO) { var b = await C.api('boot', {}); if (!b.success) { UI.toast(b.message, 'err'); if (btn) { btn.classList.remove('loading'); if (label) btn.innerHTML = label; } return; } Store.setBoot(b.data); }
       C.Tema.terapkan(Store.S); clearInterval(this._slide); try { C.LS.set('yb:login', pilihKunci(Store.S)); } catch (e) { }
       var app = document.getElementById('app'); app.classList.remove('ready');
       setTimeout(function () { App.renderShell(); App.cekVersi(); if (!location.hash || location.hash === '#/') location.hash = '#/dashboard'; App.route(true); app.classList.add('ready'); UI.toast(r.message || 'Berhasil masuk.', 'ok'); }, 180);
@@ -184,7 +240,7 @@
     },
     menuBoleh: function () {
       var p = Store.me ? Store.me.peran : '';
-      return MENU.filter(function (m) { return m.grup || ((!m.peran || m.peran === p) && (!m.atur || Store.boleh(m.id))); })
+      return MENU.filter(function (m) { return m.grup || !m.peran || m.peran === YX.normalPeran(p); })
         .filter(function (m, i, a) { return !m.grup || (a[i + 1] && !a[i + 1].grup); });
     },
     renderShell: function () {
@@ -197,7 +253,7 @@
         '<button class="search-btn" id="btn-cari" aria-label="Cari">' + ic('search', 18) + '<span>Cari tamu, invoice, trip…</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K') + '</kbd></button>' +
         '<div class="top-actions"><button class="sinkron hide-sm" id="sinkron" type="button" aria-live="polite"></button><button class="icon-btn" id="btn-tema" aria-label="Ganti tema">' + ic(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon') + '</button>' +
         '<button class="icon-btn" id="btn-lonceng" aria-label="Perlu tindakan">' + ic('bell') + '<span class="badge-dot" id="lonceng-n" hidden></span></button>' +
-        '<button class="me" id="btn-me" aria-label="Akun saya">' + UI.avatar(me.nama, me.foto) + '<span class="me__txt"><b class="truncate" style="max-width:140px">' + esc(me.nama) + '</b><small>' + esc(me.peran) + (me.pengelola === 'YA' ? ' · Pengelola' : '') + '</small></span>' + ic('chevron-down', 16, 'hide-sm muted') + '</button></div></header>' +
+        '<button class="me" id="btn-me" aria-label="Akun saya">' + UI.avatar(me.nama, me.foto) + '<span class="me__txt"><b class="truncate" style="max-width:140px">' + esc(me.nama) + '</b><small>' + esc(YX.normalPeran(me.peran)) + (me.jabatan ? ' · ' + esc(me.jabatan) : '') + '</small></span>' + ic('chevron-down', 16, 'hide-sm muted') + '</button></div></header>' +
         '<main id="view" tabindex="-1"></main></div></div>' +
         '<nav class="bottom-nav" id="bnav" aria-label="Navigasi bawah"></nav>';
       this.renderNav();
@@ -227,16 +283,13 @@
         aksi: [{ label: 'Tutup' }, { label: 'Tarik sekarang', kelas: 'btn--primary', ikon: 'refresh-cw', klik: async function (h, b) { b.classList.add('loading'); if (C.DEMO) { await C.sleep(500); UI.kilat('Data contoh sudah terbaru'); } else { Store.src = ''; await C.Sinkron.cek(true); } return true; } }] });
     },
     hitungNav: function () {
-      var D = Store.D, S = Store.S, today = U.hariIni(), n = {}, fin = Store.isFin(), adm = Store.isAdmin();
-      var rk = HT.rekapDaftar(D, { S: S, today: today });
-      n.rekap = rk.filter(function (r) { return fin ? r.status === 'Siap Dicek' : (!r.kunci && r.selesai && r.status === 'Draft' && r.inf.mulai >= U.tambahHari(today, -45)); }).length;
-      if (fin) n.tagihan = HT.tagihanDaftar(D, S, today).filter(function (t) { return t.telat; }).length;
-      if (adm) {
-        var ix = HT.indeks(D);
-        n.manifest = D.Pesanan.filter(function (p) { var i = HT.infoPesanan(p, S), h = i.mulai ? U.selisihHari(today, i.mulai) : -1, m = ix.mnf[p.ID_Pesanan]; return h >= 0 && h <= 7 && (!m || m.Status !== 'Terbit'); }).length;
-        n.kalkulasi = D.Pesanan.filter(function (p) { var i = HT.infoPesanan(p, S), h = i.mulai ? U.selisihHari(today, i.mulai) : -1; return h >= 0 && h <= 14 && !ix.kal[p.ID_Pesanan]; }).length;
-        n.budgettl = D.Pesanan.filter(function (p) { var i = HT.infoPesanan(p, S), h = i.mulai ? U.selisihHari(today, i.mulai) : -1, m = ix.mnf[p.ID_Pesanan]; return h >= 0 && h <= 7 && !(m && m.Status === 'Terbit') && !HT.budgetTL(ix, p.ID_Pesanan).ada; }).length;
-      }
+      var D = Store.D, S = Store.S, today = U.hariIni(), n = {}, ix = HT.indeks(D);
+      n.rekap = HT.rekapDaftar(D, { S: S, today: today }).filter(function (r) { return (!r.kunci && r.selesai && r.inf.mulai >= U.tambahHari(today, -45)) || (r.kunci && r.anggotaBaru && r.anggotaBaru.length); }).length;
+      n.tagihan = HT.tagihanDaftar(D, S, today).filter(function (t) { return t.telat; }).length;
+      n.manifest = D.Pesanan.filter(function (p) { var i = HT.infoPesanan(p, S), h = i.mulai ? U.selisihHari(today, i.mulai) : -1, m = ix.mnf[p.ID_Pesanan]; return h >= 0 && h <= 7 && (!m || m.Status !== 'Terbit'); }).length;
+      n.kalkulasi = D.Pesanan.filter(function (p) { var i = HT.infoPesanan(p, S), h = i.mulai ? U.selisihHari(today, i.mulai) : -1; return h >= 0 && h <= 14 && !ix.kal[p.ID_Pesanan]; }).length;
+      n.budgettl = D.Pesanan.filter(function (p) { var i = HT.infoPesanan(p, S), h = i.mulai ? U.selisihHari(today, i.mulai) : -1, m = ix.mnf[p.ID_Pesanan]; return h >= 0 && h <= 7 && !(m && m.Status === 'Terbit') && !HT.budgetTL(ix, p.ID_Pesanan).ada; }).length;
+      try { n.tim = HT.jadwalTL(D, S, { bulan: today.slice(0, 7), today: today }).filter(function (t) { return t.bentrok.length; }).length; } catch (e) { }
       n.wa = (D.AntrianNotif || []).filter(function (r) { return r.Status === 'Gagal'; }).length;
       return n;
     },
@@ -247,7 +300,7 @@
         if (m.grup) return '<div class="nav__group label">' + esc(m.grup) + '</div>';
         return '<a href="#/' + m.id + '" data-tip="' + esc(m.label) + '" class="' + (hal === m.id ? 'on' : '') + '"' + (hal === m.id ? ' aria-current="page"' : '') + '>' + ic(m.ikon) + '<span>' + esc(m.label) + '</span>' + (n[m.id] ? '<b class="count">' + n[m.id] + '</b>' : '') + '</a>';
       }).join('');
-      var bn = document.getElementById('bnav'), semua = boleh.filter(function (m) { return m.id; }), bawah = (BAWAH[Store.me.peran] || BAWAH.Admin).filter(function (id) { return semua.some(function (x) { return x.id === id; }); });
+      var bn = document.getElementById('bnav'), semua = boleh.filter(function (m) { return m.id; }), bawah = BAWAH.filter(function (id) { return semua.some(function (x) { return x.id === id; }); });
       bn.innerHTML = bawah.map(function (id) { var m = semua.find(function (x) { return x.id === id; }); return '<a href="#/' + id + '" class="' + (hal === id ? 'on' : '') + '">' + '<span class="pill">' + ic(m.ikon, 22) + '</span>' + esc(m.label.split(' ')[0]) + (n[id] ? '<b class="count">' + n[id] + '</b>' : '') + '</a>'; }).join('') +
         '<button id="bn-lain" class="' + (bawah.indexOf(hal) < 0 ? 'on' : '') + '"><span class="pill">' + ic('ellipsis', 22) + '</span>Lainnya</button>';
       document.getElementById('bn-lain').onclick = function () { App.lainnya(); };
@@ -278,7 +331,7 @@
       var parts = hash.split('?'); if (parts[1]) parts[1].split('&').forEach(function (kv) { var p = kv.split('='); q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
       var seg = parts[0].split('/').map(decodeURIComponent), nama = seg[0];
       var def = window.Halaman[nama], menu = MENU.find(function (m) { return m.id === nama; });
-      var dilarang = menu && ((menu.peran && menu.peran !== Store.me.peran) || (menu.atur && !Store.boleh(menu.id)));
+      var dilarang = menu && menu.peran && menu.peran !== YX.normalPeran(Store.me.peran);
       if (!def || dilarang) { if (dilarang) UI.toast('Menu ' + menu.label + ' tidak dibuka untuk peran ' + Store.me.peran + '.', 'warn'); nama = 'dashboard'; def = window.Halaman.dashboard; seg = ['dashboard']; if (location.hash !== '#/dashboard') history.replaceState(null, '', '#/dashboard'); }
       var ganti = nama !== this.hal;
       this.hal = nama; this.args = seg.slice(1); this.query = q;
@@ -332,9 +385,9 @@
     tindakan: function () {
       if (!Store.me) return [];
       var D = Store.D, today = U.hariIni(), db = HT.dashboard(D, { today: today, S: Store.S }), peran = Store.me.peran, out = [];
-      db.aksi.filter(function (a) { return a.peran === peran; }).slice(0, 18).forEach(function (a) {
+      db.aksi.slice(0, 18).forEach(function (a) {
         var ik = { kalkulasi: 'calculator', budgettl: 'wallet-cards', manifest: 'clipboard-list', rekap: 'chart-column', kunci: 'lock', tagihan: 'hand-coins' }[a.jenis] || 'circle-alert';
-        out.push({ ikon: ik, tone: a.jenis === 'tagihan' && a.h < 0 ? 'danger' : 'warn', judul: a.label, sub: (a.i.p ? a.i.p.Nama : (a.r ? a.r.p.Nama : '')) + ' · ' + (a.i.jadwal || ''), go: a.go });
+        out.push({ ikon: ik, tone: a.jenis === 'tagihan' && a.h < 0 ? 'danger' : 'warn', judul: a.label, sub: (a.r ? a.r.kode : a.i.p ? a.i.p.Nama : '') + ' · ' + (a.i.jadwal || ''), go: a.go });
       });
       (D.Antrean_Tugas || []).filter(function (t) { return t.Status === 'Gagal'; }).slice(0, 3).forEach(function (t) { out.push({ ikon: 'triangle-alert', tone: 'danger', judul: 'Tugas otomatis gagal: ' + (t.Jenis === 'KAL_SINKRON' ? 'sinkron Calendar' : t.Jenis === 'REKAP_SHEET' ? 'tulis rekap ke Sheet' : t.Jenis), sub: t.Hasil, go: 'log' }); });
       if (Store.info.sumberOk === false && !C.DEMO) out.unshift({ ikon: 'table-2', tone: 'danger', judul: 'Database Pemesanan tidak bisa dibaca', sub: Store.info.sumberPesan || '', go: Store.isAdmin() ? 'pengaturan/sumber' : 'pesanan' });
@@ -351,9 +404,9 @@
     menuSaya: function (btn) {
       var self = this, me = Store.me;
       UI.popover(btn, '<div class="row" style="padding:10px">' + UI.avatar(me.nama, me.foto) + '<div class="row__text"><b class="truncate" style="display:block">' + esc(me.nama) + '</b><small class="muted truncate" style="display:block">' + esc(me.email) + '</small></div></div><div style="height:1px;background:var(--c-border);margin:4px 0"></div>' +
-        '<button class="menu-item" data-x="profil">' + ic('user') + 'Profil & ganti PIN</button>' + (Store.isAdmin() ? '<button class="menu-item" data-x="atur">' + ic('palette') + 'Tampilan & identitas</button>' : '') +
+        '<button class="menu-item" data-x="profil">' + ic('user') + 'Profil, TTD & PIN</button><button class="menu-item" data-x="log">' + ic('history') + 'Aktivitas saya</button>' + (Store.isSuper() ? '<button class="menu-item" data-x="akun">' + ic('users') + 'Kelola akun & login</button>' : '') + '<button class="menu-item" data-x="atur">' + ic('palette') + 'Tampilan & identitas</button>' +
         '<button class="menu-item" data-x="sinkron">' + ic('refresh-cw') + 'Sinkron Google Sheets</button><button class="menu-item" data-x="perf">' + ic('gauge') + 'Kecepatan koneksi</button><button class="menu-item danger" data-x="keluar">' + ic('log-out') + 'Keluar</button>',
-        function (e) { var b = e.target.closest('[data-x]'); if (!b) return; UI.tutupPopover(); if (b.dataset.x === 'profil') self.profil(); if (b.dataset.x === 'keluar') self.keluar(); if (b.dataset.x === 'atur') self.go('pengaturan'); if (b.dataset.x === 'perf') self.perf(); if (b.dataset.x === 'sinkron') self.infoSinkron(); });
+        function (e) { var b = e.target.closest('[data-x]'); if (!b) return; UI.tutupPopover(); if (b.dataset.x === 'profil') self.profil(); if (b.dataset.x === 'keluar') self.keluar(); if (b.dataset.x === 'atur') self.go('pengaturan'); if (b.dataset.x === 'log') self.go('log?u=' + encodeURIComponent(me.id)); if (b.dataset.x === 'akun') self.go('pengaturan/pengguna'); if (b.dataset.x === 'perf') self.perf(); if (b.dataset.x === 'sinkron') self.infoSinkron(); });
     },
     perf: function () {
       var rows = window.Perf.rows.filter(function (r) { return r.aksi !== 'ping'; }).slice(-12).reverse();
@@ -361,15 +414,35 @@
         isi: rows.length ? UI.tabel({ kolom: [{ key: 'aksi', label: 'Aksi' }, { label: 'Total', num: true, render: function (r) { return r.total + ' ms'; } }, { label: 'Server', num: true, render: function (r) { return r.server == null ? '-' : r.server + ' ms'; } }], baris: rows, tanpaMain: true }) : UI.kosong('zap', 'Belum ada panggilan', 'Pindah menu memakai cache perangkat sehingga tidak memanggil server.') });
     },
     profil: function () {
-      var me = Store.me;
-      var h = UI.modal({ judul: 'Profil saya', sub: esc(me.email) + ' · ' + esc(me.peran), ukuran: 'sm',
-        isi: '<div class="row" style="margin-bottom:20px"><span id="pf-av">' + UI.avatar(me.nama, me.foto, 'lg') + '</span><div class="stack"><b>' + esc(me.nama) + '</b><button class="btn btn--soft btn--sm" id="pf-foto">' + ic('camera', 16) + 'Ubah foto</button></div></div>' +
-          '<div class="stack" style="gap:12px"><b>Ganti PIN</b>' + UI.form([{ name: 'lama', label: 'PIN lama', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="current-password"', full: true }, { name: 'baru', label: 'PIN baru (6 angka)', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password"' }, { name: 'ulang', label: 'Ulangi PIN baru', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password"' }]) + '</div>',
-        aksi: [{ label: 'Tutup' }, { label: 'Simpan PIN', kelas: 'btn--primary', ikon: 'key-round', klik: async function (hh, b) {
-          var v = UI.bacaForm(hh.body); if (!v.lama && !v.baru) return true;
+      var me = Store.me, u = Store.saya() || {}, S = Store.S, st = { ttd: u.TTD_URL || '', cap: u.Cap_URL || '' };
+      function gbr(url, kosong) { return url ? '<img src="' + esc(url) + '" alt="" style="max-height:64px;max-width:100%;object-fit:contain">' : '<span class="muted" style="font-size:12.5px">' + esc(kosong) + '</span>'; }
+      var h = UI.modal({ judul: 'Profil saya', sub: esc(u.Username ? '@' + u.Username + ' · ' : '') + esc(me.email) + ' · ' + esc(YX.normalPeran(me.peran)), ukuran: 'md',
+        isi: '<div class="row" style="margin-bottom:18px"><span id="pf-av">' + UI.avatar(me.nama, me.foto, 'lg') + '</span><div class="stack"><b>' + esc(me.nama) + '</b><button class="btn btn--soft btn--sm" id="pf-foto">' + ic('camera', 16) + 'Ubah foto</button></div></div>' +
+          '<div class="stack" style="gap:12px"><b>Penanda tangan dokumen</b><p class="muted" style="margin:0;font-size:13px">Dipakai saat Anda <b>menerbitkan invoice</b>: jabatan, tanda tangan & cap ikut Anda (dibekukan saat terbit). Kosong = memakai bawaan Pengaturan → Invoice.</p>' +
+          UI.form([{ name: 'Jabatan', label: 'Jabatan (tampil di bawah tanda tangan)', value: u.Jabatan || '', attr: ' maxlength="60" placeholder="' + esc(S.INV_TTD_LABEL || 'Finance') + '"', full: true }]) +
+          '<div class="grid-2" style="gap:12px"><div class="kartu-ttd"><div class="between"><b style="font-size:13px">Tanda tangan</b><span class="row" style="gap:4px"><button class="btn btn--soft btn--sm" data-up="ttd">' + ic('upload', 15) + 'Unggah</button><button class="icon-btn" data-hapus="ttd" aria-label="Hapus tanda tangan">' + ic('x', 16) + '</button></span></div><div class="kartu-ttd__isi" id="pf-ttd">' + gbr(st.ttd, 'Belum ada — PNG latar transparan') + '</div></div>' +
+          '<div class="kartu-ttd"><div class="between"><b style="font-size:13px">Cap / stempel</b><span class="row" style="gap:4px"><button class="btn btn--soft btn--sm" data-up="cap">' + ic('upload', 15) + 'Unggah</button><button class="icon-btn" data-hapus="cap" aria-label="Hapus cap">' + ic('x', 16) + '</button></span></div><div class="kartu-ttd__isi" id="pf-cap">' + gbr(st.cap, 'Belum ada — PNG latar transparan') + '</div></div></div>' +
+          '<div style="height:1px;background:var(--c-border);margin:6px 0"></div><b>Ganti PIN</b>' + UI.form([{ name: 'lama', label: 'PIN lama', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="current-password"', full: true }, { name: 'baru', label: 'PIN baru (6 angka)', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password"' }, { name: 'ulang', label: 'Ulangi PIN baru', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password"' }]) + '</div>',
+        aksi: [{ label: 'Tutup' }, { label: 'Simpan', kelas: 'btn--primary', ikon: 'check', klik: async function (hh, b) {
+          var v = UI.bacaForm(hh.body);
+          if ((v.Jabatan || '') !== (u.Jabatan || '') || st.ttd !== (u.TTD_URL || '') || st.cap !== (u.Cap_URL || '')) {
+            var r0 = await C.aksi('pengguna.profil', { Jabatan: v.Jabatan, TTD_URL: st.ttd, Cap_URL: st.cap }, { btn: b, proses: 'Menyimpan profil' }); if (!r0.success) return false;
+            me.jabatan = v.Jabatan; C.LS.set(C.DEMO ? 'yb:sesi:demo' : 'yb:sesi', Object.assign(C.LS.get(C.DEMO ? 'yb:sesi:demo' : 'yb:sesi', {}), { me: me }));
+          }
+          if (!v.lama && !v.baru) return true;
           if (v.baru !== v.ulang) { UI.toast('Ulangi PIN baru tidak sama.', 'err'); return false; }
           var r = await C.aksi('pengguna.gantiPin', { lama: v.lama, baru: v.baru }, { btn: b, proses: 'Mengganti PIN' }); return r.success;
         } }] });
+      h.el.addEventListener('click', async function (e) {
+        var up = e.target.closest('[data-up]'), hp = e.target.closest('[data-hapus]');
+        if (hp) { st[hp.dataset.hapus] = ''; h.el.querySelector('#pf-' + hp.dataset.hapus).innerHTML = gbr('', 'Dihapus — klik Simpan'); return; }
+        if (!up) return; var jenis = up.dataset.up;
+        var g = await UI.pilihGambar({ max: 600, mime: 'image/png' }); if (!g) return;
+        var selesai = UI.proses('Mengunggah ' + (jenis === 'ttd' ? 'tanda tangan' : 'cap'));
+        var res = await C.api('aset.unggah', { kind: jenis, file: g }); selesai(res.success);
+        if (!res.success) { UI.toast(res.message, 'err'); return; }
+        st[jenis] = res.data.url; h.el.querySelector('#pf-' + jenis).innerHTML = gbr(res.data.url) + '<small class="muted">Klik Simpan untuk memakai</small>';
+      });
       h.el.querySelector('#pf-foto').onclick = async function () {
         var g = await UI.pilihGambar({ max: 320 }); if (!g) return;
         var selesai = UI.proses('Mengunggah foto');
@@ -447,8 +520,9 @@
         if (lain) lain(e);
       };
     },
-    hanyaAdmin: function () { if (!Store.isAdmin()) { UI.toast('Aksi ini khusus peran Admin.', 'warn'); return false; } return true; },
-    hanyaFinance: function () { if (!Store.isFin()) { UI.toast('Aksi ini khusus peran Finance.', 'warn'); return false; } return true; },
+    hanyaAdmin: function () { return !!Store.me; },
+    hanyaFinance: function () { return !!Store.me; },
+    hanyaSuper: function () { if (!Store.isSuper()) { UI.toast('Aksi ini khusus Superadmin.', 'warn'); return false; } return true; },
     pilihPesanan: function (id, nilai, kosong, saring) {
       var S = Store.S, rows = U.urutkan(Store.D.Pesanan.filter(saring || function () { return true; }), function (p) { return U.tgl(p.Tgl_Mulai) || '0'; }, true);
       return '<select class="select" id="' + id + '" style="min-width:240px;max-width:100%">' + (kosong ? '<option value="">' + esc(kosong) + '</option>' : '') + rows.map(function (p) { var i = HT.infoPesanan(p, S); return '<option value="' + p.ID_Pesanan + '"' + (p.ID_Pesanan === nilai ? ' selected' : '') + '>' + esc(p.Nama) + ' · ' + esc(i.jadwal) + ' · ' + esc(p.Tab) + '</option>'; }).join('') + '</select>';
@@ -461,7 +535,7 @@
     /** Alur satu pesanan: data → kalkulasi → budgeting TL → manifest → calendar → rekap (urutan kerja nyata). */
     alur: function (p) {
       var D = Store.D, S = Store.S, today = U.hariIni(), ix = HT.indeks(D), id = p.ID_Pesanan;
-      var k = HT.ringkasKalkulasi(ix, id), bt = HT.budgetTL(ix, id), m = ix.mnf[id], ev = ix.evt[id], r = HT.rekapPesanan(D, ix, p, S, today), inf = r.inf;
+      var k = HT.ringkasKalkulasi(ix, id), bt = HT.budgetTL(ix, id), m = ix.mnf[id], ev = ix.evt[id], inf = HT.infoPesanan(p, S), r = HT.rekapUntukPesanan(D, id, S, today);
       var undang = m ? (U.parseJson(m.Diundang, []) || []).length : 0;
       return [
         { t: 'Data pesanan', s: 'ok', sub: p.Tab, go: 'pesanan/' + id },
@@ -469,7 +543,7 @@
         { t: 'Budgeting TL', s: bt.ada ? (bt.tersimpan ? 'ok' : 'now') : k.ada ? 'now' : '', sub: bt.ada ? U.rpRingkas(bt.terima) + ' ke TL' + (bt.tersimpan ? '' : ' · cek') : 'Belum diisi', go: 'budgettl/' + id },
         { t: 'Manifest', s: m && m.Status === 'Terbit' ? 'ok' : m && m.Status === 'Berubah' ? 'bad' : bt.ada ? 'now' : '', sub: m ? (m.Status === 'Terbit' ? 'v' + m.Versi + ' terbit' : m.Status === 'Berubah' ? 'Perlu terbit ulang' : 'Draft') : 'Belum dibuat', go: 'manifest/' + id },
         { t: 'Calendar', s: !inf.mulai ? '' : ev && ev.Status === 'Gagal' ? 'bad' : ev && ev.Status === 'OK' ? 'ok' : '', sub: !inf.mulai ? 'Tanpa tanggal' : ev ? (ev.Status === 'OK' ? (ev.Lampiran ? 'PDF terlampir' : 'Event dibuat') + (undang ? ' · ' + undang + ' TL' : '') : ev.Pesan || ev.Status) : 'Menunggu sinkron', go: 'kalender?bulan=' + (inf.bulan || '') },
-        { t: 'Rekap', s: r.kunci ? 'ok' : r.status === 'Siap Dicek' ? 'now' : '', sub: r.kunci ? 'Margin dikunci' : r.status === 'Siap Dicek' ? 'Menunggu Finance' : r.selesai ? 'Lengkapi & ajukan' : 'Setelah trip', go: 'rekap?bulan=' + (inf.bulan || '') + '&id=' + id }
+        { t: 'Rekap', s: !r ? '' : r.kunci ? 'ok' : r.selesai ? 'now' : '', sub: !r ? (HT.infoTab(S, p.Tab).rekap === false ? 'Tidak ikut rekap' : '-') : r.kunci ? 'Final' + (r.anggota.length > 1 ? ' · kloter ' + r.anggota.length + ' pesanan' : '') : r.selesai ? 'Cek & finalisasi' : 'Setelah trip', go: r ? 'rekap?bulan=' + (r.inf.bulan || inf.bulan || '') + '&id=' + r.id : 'rekap' }
       ];
     },
     alurHTML: function (p, kecil) {

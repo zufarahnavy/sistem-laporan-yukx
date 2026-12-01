@@ -48,7 +48,7 @@
         '<button class="btn btn--primary btn--block" data-x="bayar" style="margin-top:12px">' + ic('wallet', 18) + 'Simpan pembayaran</button></div>' +
         '<div class="card card--tight"><b style="display:block;margin-bottom:10px">Status & jatuh tempo</b><div class="seg seg--block" style="margin-bottom:12px">' + [['', 'Otomatis'], ['Lunas', 'Lunas'], ['Belum Lunas', 'Belum lunas']].map(function (x) { return '<button data-x="tandai" data-s="' + x[0] + '" class="' + (t.manual === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="tg-jt">Jatuh tempo</label><input class="input" id="tg-jt" type="date" value="' + esc(U.tgl(t.tg.Jatuh_Tempo) || '') + '"></div><button class="btn btn--ghost" data-x="atur">Simpan</button></div><p class="help muted" style="margin-top:6px">Kosong = hari pertama trip (sesuai syarat invoice).</p>' +
-        (!t.lunas && t.sisa > 0 ? '<button class="btn btn--soft btn--block" data-x="ingat" style="margin-top:12px">' + ic('bell', 18) + 'Kirim pengingat sekarang</button>' : '') + '</div>' : '<p class="muted">Hanya Finance yang mencatat pembayaran & mengirim pengingat.</p>');
+        (!t.lunas && t.sisa > 0 ? '<button class="btn btn--soft btn--block" data-x="ingat" style="margin-top:12px">' + ic('bell', 18) + 'Kirim pengingat sekarang</button>' : '') + '</div>' : '<p class="muted">Masuk untuk mencatat pembayaran & mengirim pengingat.</p>');
   }
   function bukaDrawer(id) {
     var p = Store.get('Pesanan', id); if (!p) return;
@@ -77,7 +77,7 @@
   var H = window.Halaman.tagihan = {
     render: function (el, args, q) {
       var fin = Store.isFin(), rows = semua(), belum = rows.filter(function (t) { return !t.lunas && t.sisa > 0; }), telat = rows.filter(function (t) { return t.telat; }), dekat = rows.filter(function (t) { return t.dekat; });
-      el.innerHTML = Hal.kepala({ judul: 'Tagihan', sub: 'Sisa tagihan dihitung dari kolom TOTAL & DP di sheet ditambah pembayaran yang dicatat Finance. Jatuh tempo = hari pertama trip kecuali diatur lain.',
+      el.innerHTML = Hal.kepala({ judul: 'Tagihan', sub: 'Sisa tagihan dihitung dari kolom TOTAL & DP di sheet ditambah pembayaran yang dicatat di aplikasi. Jatuh tempo = hari pertama trip kecuali diatur lain.',
         aksi: fin ? '<button class="btn btn--ghost" data-act="otomatis">' + ic('timer', 18) + '<span>Pengingat otomatis' + (Store.S.TAGIHAN_OTOMATIS === 'YA' ? ' · aktif' : '') + '</span></button>' : '' }) +
         '<div class="bento two-sm" style="margin-bottom:16px">' +
         UI.stat({ label: 'Sisa tagihan aktif', nilai: UI.hitung(U.jumlah(belum, function (t) { return t.sisa; }), 'rp'), hero: true, kaki: '<span>' + belum.length + ' pesanan belum lunas</span>' }) +

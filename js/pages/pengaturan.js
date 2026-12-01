@@ -3,13 +3,14 @@
    Identitas & tampilan · Sumber data (link Database Pemesanan & Rekap,
    pengaturan per tab, sembunyikan ID) · Perusahaan & invoice (dengan
    pratinjau) · Manifest PDF (teks, logo — dengan pratinjau) · Label rekap ·
-   Halaman masuk (slideshow) · WhatsApp & Qontak · Akses menu · Pengguna · Sistem.
+   Halaman masuk (slideshow) · Login & akun (Superadmin) · Pengguna · Kop &
+   dokumen (tata letak tiap dokumen, laporan keuangan) · WhatsApp & Qontak · Sistem.
    ===================================================================== */
 (function () {
   'use strict';
   var C = window.Core, Store = C.Store, esc = C.esc, ic = C.ic, F = C.F, U = C.U, HT = C.HT;
   var st = { tab: 'tampilan', draft: null, sumber: null, tpl: null, kanal: null };
-  var TABS = [['tampilan', 'palette', 'Identitas & tampilan'], ['masuk', 'images', 'Halaman masuk'], ['sumber', 'table-2', 'Sumber data'], ['invoice', 'receipt', 'Perusahaan & invoice'], ['manifest', 'clipboard-list', 'Manifest PDF'], ['rekap', 'chart-column', 'Label rekap'], ['wa', 'message-circle', 'WhatsApp & Qontak'], ['akses', 'shield-check', 'Akses menu'], ['pengguna', 'users-round', 'Pengguna'], ['sistem', 'network', 'Sistem']];
+  var TABS = [['tampilan', 'palette', 'Identitas & tampilan'], ['masuk', 'images', 'Halaman masuk'], ['akun', 'shield-user', 'Login & akun'], ['pengguna', 'users-round', 'Pengguna'], ['sumber', 'table-2', 'Sumber data'], ['invoice', 'receipt', 'Perusahaan & invoice'], ['dokumen', 'layout-template', 'Kop & dokumen'], ['manifest', 'clipboard-list', 'Manifest PDF'], ['rekap', 'chart-column', 'Label rekap'], ['wa', 'message-circle', 'WhatsApp & Qontak'], ['sistem', 'network', 'Sistem']];
   var LABEL_REKAP = { JUDUL: 'Judul bagian', NO: 'Nomor', KODE: 'Kode trip', QTY: 'Qty / pax', PIC: 'PIC', PRICE: 'Harga', PENJUALAN: 'Penjualan', HPP: 'Grup HPP (kosong = tanpa grup)', PENGELUARAN: 'Pengeluaran', LABA: 'Laba kotor', MARGIN_A: 'Margin — baris 1', MARGIN_B: 'Margin — baris 2', RATAAN_A: 'Rataan — baris 1', RATAAN_B: 'Rataan — baris 2' };
 
   function draftS() { if (!st.draft) st.draft = Object.assign({}, Store.S); return st.draft; }
@@ -78,12 +79,12 @@
     return '<div class="mf-grid"><div class="stack" style="gap:16px">' +
       kartu('Kop perusahaan', 'Tampil di invoice, laporan PDF, dan pesan.', UI.form([{ name: 'PT_NAMA', label: 'Nama badan usaha', full: true }, { name: 'PT_MEREK', label: 'Merek (baris kedua kop)' }, { name: 'KOTA', label: 'Kota' }, { name: 'PT_ALAMAT', label: 'Alamat', full: true }, { name: 'PT_TELP', label: 'Telepon kantor' }, { name: 'PT_WA', label: 'WhatsApp', type: 'tel' }, { name: 'PT_WEB', label: 'Website' }, { name: 'PT_IG', label: 'Instagram' }, { name: 'PT_EMAIL', label: 'Email kantor', type: 'email', full: true }], S), { ikon: 'building-2' }) +
       kartu('Tampilan & penomoran invoice', '', UI.form([{ name: 'INV_JUDUL', label: 'Judul besar' }, { html: '<label for="f-INV_WARNA">Warna pita & judul</label><div class="row" style="gap:8px"><input type="color" id="f-INV_WARNA" name="INV_WARNA" value="' + esc(S.INV_WARNA || '#0094C8') + '" style="width:44px;height:44px;border:0;background:none;padding:0"><span class="mono">' + esc(S.INV_WARNA) + '</span></div>' },
-        { name: 'INV_HURUF', label: 'Huruf awal Customer ID', help: 'Contoh: P → P/001/XI/2026', attr: ' maxlength="4" style="text-transform:uppercase"' }, { name: 'INV_BARIS', label: 'Jumlah baris tabel', type: 'number', attr: ' min="5" max="25"' }, { name: 'INV_SISA_LABEL', label: 'Label baris sisa' }, { name: 'INV_TTD_LABEL', label: 'Label di bawah tanda tangan' },
+        { name: 'INV_HURUF', label: 'Huruf awal Customer ID', help: 'Contoh: P → P/001/XI/2026', attr: ' maxlength="4" style="text-transform:uppercase"' }, { name: 'INV_BARIS', label: 'Jumlah baris tabel', type: 'number', attr: ' min="5" max="25"' }, { name: 'INV_SISA_LABEL', label: 'Label baris sisa' }, { name: 'INV_TTD_LABEL', label: 'Label tanda tangan bawaan', help: 'Dipakai bila jabatan Admin penerbit kosong.' }, { name: 'INV_TTD_NAMA', label: 'Nama penerbit di bawah tanda tangan', type: 'select', opsi: [{ v: 'TIDAK', l: 'Tidak (sesuai model)' }, { v: 'YA', l: 'Tampilkan nama Admin penerbit' }] },
         { name: 'INV_QR', label: 'QR verifikasi kecil', type: 'select', opsi: [{ v: 'TIDAK', l: 'Tidak ditampilkan (sesuai model)' }, { v: 'YA', l: 'Tampilkan di samping tanda tangan' }], full: true }], S), { ikon: 'receipt' }) +
       kartu('Rekening & note', 'NOTE di kiri bawah invoice.', UI.form([{ name: 'INV_NOTE_JUDUL', label: 'Judul note default' }, { name: 'INV_NOTE_TEKS', label: 'Teks note' }, { name: 'INV_ATAS_NAMA', label: 'Atas nama rekening', full: true }], S) +
         '<div class="stack" style="gap:8px" id="pg-rek">' + rek.map(function (r, i) { return '<div class="rek-baris" data-i="' + i + '"><span class="rek-logo">' + (r.logo ? '<img src="' + esc(r.logo) + '" alt="">' : ic('wallet', 18)) + '</span><input class="input" data-r="bank" value="' + esc(r.bank) + '" placeholder="Bank"><input class="input mono" data-r="norek" value="' + esc(r.norek) + '" placeholder="No. rekening"><button class="btn btn--ghost btn--sm" data-act="rekLogo" data-i="' + i + '">' + ic('image', 15) + 'Logo</button><button class="icon-btn" data-act="rekHapus" data-i="' + i + '" aria-label="Hapus rekening">' + ic('x', 18) + '</button></div>'; }).join('') + '</div><button class="btn btn--soft btn--sm" data-act="rekTambah" style="width:max-content">' + ic('plus', 16) + 'Tambah rekening</button>', { ikon: 'wallet' }) +
       kartu('Syarat & ketentuan', 'Tulis <span class="mono">{tglTrip}</span> untuk tanggal hari pertama trip.', '<div class="stack" style="gap:8px" id="pg-syarat">' + syarat.map(function (x, i) { return '<div class="row" style="gap:8px;align-items:flex-start" data-i="' + i + '"><span class="muted" style="padding-top:12px">' + (i + 1) + '.</span><textarea class="textarea" data-sy rows="2">' + esc(x) + '</textarea><button class="icon-btn" data-act="syHapus" data-i="' + i + '" aria-label="Hapus">' + ic('x', 18) + '</button></div>'; }).join('') + '</div><button class="btn btn--soft btn--sm" data-act="syTambah" style="width:max-content">' + ic('plus', 16) + 'Tambah poin</button>', { ikon: 'list' }) +
-      kartu('Tanda tangan & cap', 'Diunggah Admin (PNG latar transparan). Tidak diambil dari contoh invoice.', gambarSlot('INV_TTD_URL', 'Tanda tangan', 'PNG transparan, ±600 px lebar.', { kind: 'ttd' }) + gambarSlot('INV_CAP_URL', 'Cap / stempel', 'PNG transparan.', { kind: 'cap' }) +
+      kartu('Tanda tangan & cap bawaan', 'Invoice memakai tanda tangan, cap & jabatan <b>Admin yang menerbitkan</b> (diatur tiap akun di menu Profil). Gambar di bawah dipakai bila akun penerbit belum mengunggah miliknya.', gambarSlot('INV_TTD_URL', 'Tanda tangan bawaan', 'PNG transparan, ±600 px lebar.', { kind: 'ttd' }) + gambarSlot('INV_CAP_URL', 'Cap / stempel bawaan', 'PNG transparan.', { kind: 'cap' }) +
         '<button class="btn btn--ghost btn--sm" data-act="default" data-g="invoice" style="width:max-content">' + ic('rotate-ccw', 16) + 'Kembalikan pengaturan invoice bawaan</button>', { ikon: 'stamp' }) +
       kartu('Tautan', '', UI.form([{ name: 'APP_URL', label: 'URL aplikasi', full: true, ph: 'https://…github.io/yukbanyuwangi/' }, { name: 'VERIF_URL', label: 'URL halaman verifikasi', full: true, ph: '…/verifikasi.html' }], S), { ikon: 'link' }) +
       '</div><aside class="mf-samping mf-samping--gulir"><div class="card card--pad0 kertas-panel"><div class="kertas-panel__h"><b>Pratinjau invoice</b><small class="muted">dari invoice terakhir</small></div><div id="pg-kertas" class="kertas-tumpuk">' + UI.kerangka(5, 3) + '</div></div></aside></div>';
@@ -171,9 +172,10 @@
   function daftarEvent() { return Object.keys(YX.NOTIF_EVENTS).map(function (k) { return { kode: k, label: YX.NOTIF_EVENTS[k].label, target: YX.NOTIF_EVENTS[k].target }; }).concat([{ kode: 'BLAST', label: 'Blast WhatsApp', target: 'Kontak (menu WhatsApp & CRM)' }]); }
   function kunciRahasia(k, label, help) {
     var r = (Store.info.rahasia || {})[k] || {};
+    var sup = Store.isSuper();
     return '<div class="field field--full"><label for="rh-' + k + '"><span>' + esc(label) + '</span>' + (r.ada ? '<span class="badge ok" style="height:20px">' + ic('lock', 12) + 'Tersimpan</span>' : '<span class="badge neutral" style="height:20px">Belum diisi</span>') + '</label>' +
-      '<div class="row rh-baris" style="gap:8px"><input class="input mono grow" id="rh-' + k + '" type="password" autocomplete="off" spellcheck="false" placeholder="' + esc(r.ada ? r.samar + ' — tempel nilai baru untuk mengganti' : 'Tempel di sini') + '"><button class="btn btn--soft" data-act="rahasia" data-k="' + k + '">' + ic('save', 16) + 'Simpan</button>' + (r.ada ? '<button class="btn btn--plain btn--sm" data-act="rahasiaHapus" data-k="' + k + '">Hapus</button>' : '') + '</div>' +
-      '<div class="help">' + (help || '') + ' Disimpan di Script Properties — tidak pernah dikirim balik ke browser.</div></div>';
+      '<div class="row rh-baris" style="gap:8px"><input class="input mono grow" id="rh-' + k + '" type="password" autocomplete="off" spellcheck="false" placeholder="' + esc(!sup ? (r.ada ? r.samar : 'Diisi oleh Superadmin') : r.ada ? r.samar + ' — tempel nilai baru untuk mengganti' : 'Tempel di sini') + '"' + (sup ? '' : ' disabled') + '>' + (sup ? '<button class="btn btn--soft" data-act="rahasia" data-k="' + k + '">' + ic('save', 16) + 'Simpan</button>' + (r.ada ? '<button class="btn btn--plain btn--sm" data-act="rahasiaHapus" data-k="' + k + '">Hapus</button>' : '') : '') + '</div>' +
+      '<div class="help">' + (help || '') + ' Disimpan di Script Properties — tidak pernah dikirim balik ke browser.' + (sup ? '' : ' Token & kunci hanya bisa diisi Superadmin.') + '</div></div>';
   }
   function barisTemplate(e, pv, tp) {
     var t = tp[e.kode] || {}, par = Array.isArray(t.param) ? t.param : [], vars = HT.varsEvent(e.kode), kunci = pv === 'qontak' ? 'id' : 'nama';
@@ -233,30 +235,130 @@
     return '<div class="grid-12" style="align-items:start">' + kartuPenyedia + detail + cadangan + tabelTpl + kontak + '</div>';
   }
 
-  // ---------------------------------------------------------------- 6. akses
-  function tabAkses() {
-    var a = U.parseJson(draftS().AKSES_MENU, {}) || {};
-    return '<div class="grid-12" style="align-items:start">' + kartu('Siapa boleh membuka menu', 'Berlaku langsung setelah disimpan. Aksi tulis tetap dibatasi peran (dicek di server).', '<div class="stack" style="gap:8px">' + Object.keys(YX.MENU_DIATUR).map(function (m) {
-      var l = Array.isArray(a[m]) ? a[m] : ['Admin', 'Finance'];
-      return '<div class="akses-baris"><b>' + esc(YX.MENU_DIATUR[m]) + '</b><div class="row" style="gap:14px">' + ['Admin', 'Finance'].map(function (p) { return '<label class="check" style="min-height:36px"><input type="checkbox" data-akses="' + m + '" value="' + p + '"' + (l.indexOf(p) > -1 ? ' checked' : '') + '>' + p + '</label>'; }).join('') + '</div></div>';
-    }).join('') + '</div>', { ikon: 'shield-check', cls: 'span-6 span-lg-12' }) +
-      kartu('Hak tetap per peran', 'Tidak bisa diubah — menjaga pemisahan tugas.', [['Data pemesanan', 'Tambah · ubah · hapus', 'Lihat'], ['Kalkulasi & manifest', 'Susun · terbitkan', '—'], ['Undang Tim Lapang', 'Ya', '—'], ['Invoice', 'Buat · terbitkan · batal', 'Lihat · kirim'], ['Rekap', 'Lengkapi · ajukan', 'Kunci · buka kunci'], ['Pembayaran & pengingat', 'Lihat', 'Catat · kirim'], ['Biaya operasional', 'Lihat', 'Catat'], ['Pengaturan & WhatsApp', 'Penuh', '—']].map(function (r) { return '<div class="akses-baris"><span>' + r[0] + '</span><span class="row" style="gap:6px"><span class="badge" title="Admin">' + r[1] + '</span><span class="badge accent" title="Finance">' + r[2] + '</span></span></div>'; }).join('') + '<div class="legend"><span><i style="background:var(--c-primary-tint-2)"></i>Admin</span><span><i style="background:var(--c-accent)"></i>Finance</span></div>', { ikon: 'users-round', cls: 'span-6 span-lg-12' }) + '</div>';
+  // ---------------------------------------------------------------- 6. login & akun (Superadmin)
+  function tabAkun() {
+    var S = draftS(), sup = Store.isSuper(), m = S.LOGIN_METODE || 'keduanya', rh = (Store.info.rahasia || {}).GOOGLE_CLIENT_ID || {}, cid = rh.ada ? rh.samar : '';
+    var aktif = Store.D.Pengguna.filter(function (u) { return u.Status === 'Aktif'; }).length, tanpaEmail = Store.D.Pengguna.filter(function (u) { return u.Status === 'Aktif' && !/@/.test(u.Email || ''); }).length;
+    var origin = location.origin && /^https?:/.test(location.origin) ? location.origin : 'https://zufarahnavy.github.io';
+    var dis = sup ? '' : ' disabled';
+    var opsi = [['keduanya', 'shield-check', 'Google + username & PIN', 'Pengguna bisa memilih. Disarankan.'], ['google', 'mail', 'Hanya Google', 'Masuk wajib dengan akun Gmail yang didaftarkan. PIN tidak bisa dipakai.'], ['pin', 'key-round', 'Hanya username & PIN', 'Tombol Google disembunyikan.']];
+    return (sup ? '' : '<div class="note warn" style="margin-bottom:16px">' + ic('lock') + '<span>Hanya <b>Superadmin</b> yang dapat mengubah metode masuk, Client ID Google, batas akun, dan PIN pengguna.</span></div>') +
+      '<div class="grid-12" style="align-items:start">' +
+      kartu('Metode masuk', 'Berlaku untuk semua akun setelah disimpan.', '<div class="pilih-kartu" role="radiogroup" aria-label="Metode masuk">' + opsi.map(function (o) { var mati = o[0] === 'google' && !rh.ada; return '<label class="pilih-kartu__opsi' + (m === o[0] ? ' on' : '') + '"><input type="radio" name="LOGIN_METODE" value="' + o[0] + '"' + (m === o[0] ? ' checked' : '') + (dis || (mati ? ' disabled' : '')) + '><span class="ic-box">' + ic(o[1]) + '</span><span class="row__text"><b>' + o[2] + '</b><small class="muted">' + o[3] + (mati ? ' Isi Client ID dulu.' : '') + '</small></span>' + (Store.S.LOGIN_METODE === o[0] || (!Store.S.LOGIN_METODE && o[0] === 'keduanya') ? '<span class="badge ok" style="height:20px">Aktif</span>' : '') + '</label>'; }).join('') + '</div>' +
+        (m !== 'pin' && !rh.ada ? '<div class="note warn">' + ic('info') + '<span>Client ID Google belum diisi — tombol Google belum tampil di halaman masuk. Username & PIN tetap berfungsi.</span></div>' : '') +
+        (m === 'google' && tanpaEmail ? '<div class="note warn">' + ic('triangle-alert') + '<span>' + tanpaEmail + ' akun aktif belum punya email Gmail — tidak akan bisa masuk.</span></div>' : '') +
+        '<p class="help muted">Lupa PIN / Google bermasalah: jalankan <span class="mono">resetAksesDarurat</span> di editor Apps Script — PIN Superadmin baru tampil di log dan metode masuk kembali ke "Google + PIN".</p>', { ikon: 'log-in', cls: 'span-7 span-lg-12' }) +
+      kartu('Batas akun', 'Jumlah akun aktif (Superadmin + Admin) yang boleh ada.', UI.form([{ name: 'AKUN_MAKS', label: 'Maksimal akun aktif', type: 'number', attr: ' min="' + Math.max(1, aktif) + '" max="50"' + dis, help: 'Saat ini ' + aktif + ' akun aktif. Tidak bisa di bawah jumlah itu.' }], S), { ikon: 'users-round', cls: 'span-5 span-lg-12' }) +
+      kartu('Google OAuth Client ID', 'Agar tombol "Masuk dengan Google" berfungsi. Nilai ini memang dipakai di browser (bukan rahasia), tetapi disimpan di Script Properties.',
+        '<div class="field field--full"><label for="g-cid"><span>Client ID</span>' + (rh.ada ? '<span class="badge ok" style="height:20px">' + ic('circle-check', 12) + 'Terisi</span>' : '<span class="badge neutral" style="height:20px">Belum diisi</span>') + '</label>' +
+        '<div class="row rh-baris" style="gap:8px"><input class="input mono grow" id="g-cid" autocomplete="off" spellcheck="false" placeholder="123456789012-xxxxxxxx.apps.googleusercontent.com" value="' + esc(cid) + '"' + dis + '><button class="btn btn--soft" data-act="gSimpan"' + dis + '>' + ic('save', 16) + 'Simpan</button>' + (rh.ada && sup ? '<button class="btn btn--plain btn--sm" data-act="gHapus">Hapus</button>' : '') + '</div></div>' +
+        '<ol class="langkah-mini"><li>Buka <b>console.cloud.google.com</b> → pilih/buat project → <b>APIs & Services → OAuth consent screen</b> (User type: External, isi nama aplikasi & email).</li><li><b>Credentials → Create credentials → OAuth client ID</b> → Application type: <b>Web application</b>.</li><li><b>Authorized JavaScript origins</b>: tambahkan <span class="mono">' + esc(origin) + '</span> (tanpa garis miring di akhir).</li><li>Salin <b>Client ID</b> lalu tempel di atas → Simpan. Pastikan setiap akun punya email Gmail yang benar di tab Pengguna.</li></ol>', { ikon: 'shield-user', cls: 'span-12' }) + '</div>';
   }
 
   // ---------------------------------------------------------------- 7. pengguna
   function tabPengguna() {
-    var D = Store.D, kelola = Store.me.pengelola === 'YA';
-    return (kelola ? '' : '<div class="note warn" style="margin-bottom:16px">' + ic('lock') + '<span>Hanya akun pengelola yang dapat menambah pengguna, mengubah peran, atau mereset PIN.</span></div>') +
-      '<div class="card card--pad0"><div class="between wrap" style="padding:16px 20px"><div class="card__title"><h2>' + ic('users-round', 22, 'primary') + 'Pengguna aplikasi</h2><p>' + D.Pengguna.filter(function (u) { return u.Status === 'Aktif'; }).length + ' dari 5 akun aktif · masuk dengan email + PIN 6 angka.</p></div>' + (kelola ? '<button class="btn btn--primary" data-act="userBaru">' + ic('user-plus', 18) + 'Tambah pengguna</button>' : '') + '</div>' +
-      UI.tabel({ baris: D.Pengguna, kolom: [{ label: 'Pengguna', render: function (u) { return '<div class="cell-main">' + UI.avatar(u.Nama, u.Foto_URL) + '<div class="row__text"><b class="truncate">' + esc(u.Nama) + (u.ID_Pengguna === Store.me.id ? ' <span class="badge" style="height:18px">Anda</span>' : '') + '</b><span class="sub truncate">' + esc(u.Email) + '</span></div></div>'; } }, { label: 'Peran', render: function (u) { return '<span class="badge ' + (u.Peran === 'Admin' ? '' : 'accent') + '">' + esc(u.Peran) + '</span>' + (u.Pengelola === 'YA' ? ' <span class="badge ink" style="height:20px">Pengelola</span>' : ''); } }, { label: 'WhatsApp', render: function (u) { return esc(u.No_WA || '—'); } }, { label: 'Masuk terakhir', render: function (u) { return F.relatif(u.Terakhir_Login); } }, { label: 'Status', render: function (u) { return UI.badge(u.Status); } }, { label: '', mlabel: '', render: function (u) { return kelola ? '<button class="btn btn--ghost btn--sm" data-act="userEdit" data-id="' + u.ID_Pengguna + '">' + ic('pencil', 15) + 'Ubah</button> <button class="btn btn--soft btn--sm" data-act="userPin" data-id="' + u.ID_Pengguna + '">' + ic('key-round', 15) + 'Reset PIN</button>' : ''; } }] }) + '</div>';
+    var D = Store.D, kelola = Store.isSuper(), maks = Number(Store.S.AKUN_MAKS) || 5, aktif = D.Pengguna.filter(function (u) { return u.Status === 'Aktif'; }).length;
+    var rows = U.urutkan(D.Pengguna, function (u) { return (u.Status === 'Aktif' ? '0' : '1') + (YX.normalPeran(u.Peran) === 'Superadmin' ? '0' : '1') + u.Nama; });
+    return (kelola ? '' : '<div class="note warn" style="margin-bottom:16px">' + ic('lock') + '<span>Hanya <b>Superadmin</b> yang dapat menambah akun, mengubah peran, atau mengatur PIN. Jabatan, tanda tangan & cap Anda sendiri diatur di <a href="#" data-act="profil">Profil</a>.</span></div>') +
+      '<div class="card card--pad0"><div class="between wrap" style="padding:16px 20px;gap:10px"><div class="card__title"><h2>' + ic('users-round', 22, 'primary') + 'Pengguna aplikasi</h2><p>' + aktif + ' dari ' + maks + ' akun aktif · peran <b>Superadmin</b> (kelola akun & login) dan <b>Admin</b> (semua pekerjaan operasional & keuangan) · masuk dengan username/email + PIN 6 angka' + (Store.S.LOGIN_METODE !== 'pin' ? ' atau Google' : '') + '.</p></div>' + (kelola ? '<button class="btn btn--primary" data-act="userBaru"' + (aktif >= maks ? ' disabled title="Batas akun tercapai — naikkan di tab Login & akun"' : '') + '>' + ic('user-plus', 18) + 'Tambah pengguna</button>' : '') + '</div>' +
+      UI.tabel({ baris: rows, kolom: [
+        { label: 'Pengguna', render: function (u) { return '<div class="cell-main">' + UI.avatar(u.Nama, u.Foto_URL) + '<div class="row__text"><b class="truncate">' + esc(u.Nama) + (u.ID_Pengguna === Store.me.id ? ' <span class="badge" style="height:18px">Anda</span>' : '') + '</b><span class="sub truncate">' + esc(u.Username ? '@' + u.Username + ' · ' : '') + esc(u.Email) + '</span></div></div>'; } },
+        { label: 'Peran', render: function (u) { var p = YX.normalPeran(u.Peran); return UI.badge(p, p === 'Superadmin' ? 'solid' : 'info', false) + (u.Jabatan ? '<span class="sub">' + esc(u.Jabatan) + '</span>' : ''); } },
+        { label: 'TTD & cap', render: function (u) { return (u.TTD_URL ? '<span class="ok" title="Tanda tangan ada">' + ic('pen-line', 16) + '</span>' : '<span class="muted" title="Memakai tanda tangan bawaan">' + ic('pen-line', 16) + '</span>') + ' ' + (u.Cap_URL ? '<span class="ok" title="Cap ada">' + ic('stamp', 16) + '</span>' : '<span class="muted" title="Memakai cap bawaan">' + ic('stamp', 16) + '</span>'); } },
+        { label: 'WhatsApp', render: function (u) { return esc(u.No_WA || '—'); } }, { label: 'Masuk terakhir', render: function (u) { return F.relatif(u.Terakhir_Login); } }, { label: 'Status', render: function (u) { return UI.badge(u.Status); } },
+        { label: '', mlabel: '', render: function (u) { return (kelola ? '<button class="btn btn--ghost btn--sm" data-act="userEdit" data-id="' + u.ID_Pengguna + '">' + ic('pencil', 15) + 'Ubah</button> <button class="btn btn--soft btn--sm" data-act="userPin" data-id="' + u.ID_Pengguna + '">' + ic('key-round', 15) + 'PIN</button> ' : '') + '<a class="btn btn--plain btn--sm" href="#/log?u=' + encodeURIComponent(u.ID_Pengguna) + '">' + ic('history', 15) + 'Log</a>'; } }] }) + '</div>';
   }
   function formUser(u) {
-    u = u || { Peran: 'Admin', Status: 'Aktif', Pengelola: 'TIDAK' };
-    UI.modal({ judul: u.ID_Pengguna ? 'Ubah pengguna' : 'Tambah pengguna', sub: u.ID_Pengguna ? '' : 'PIN awal dibuat acak & tampil sekali.',
-      isi: UI.form([{ name: 'Nama', label: 'Nama', wajib: true, full: true }, { name: 'Email', label: 'Email login', type: 'email', wajib: true }, { name: 'No_WA', label: 'No. WhatsApp (notifikasi tim)', type: 'tel' }, { name: 'Peran', label: 'Peran', type: 'select', opsi: ['Admin', 'Finance'] }, { name: 'Status', label: 'Status', type: 'select', opsi: ['Aktif', 'Nonaktif'] }, { name: 'Pengelola', label: 'Pengelola pengguna', type: 'switch', teks: 'Boleh mengelola akun lain', full: true }], Object.assign({}, u, { Pengelola: u.Pengelola === 'YA' })),
-      aksi: [{ label: 'Batal' }, { label: 'Simpan', kelas: 'btn--primary', klik: async function (h, b) { if (!UI.cekWajib(h.body)) return false; var v = UI.bacaForm(h.body); v.Pengelola = v.Pengelola ? 'YA' : 'TIDAK'; v.ID_Pengguna = u.ID_Pengguna || ''; var r = await C.aksi('pengguna.simpan', v, { btn: b, diam: true }); if (r.success && r.data.pin) tampilPin(v.Nama, r.data.pin); else UI.toast(r.message, r.success ? 'ok' : 'err'); return r.success; } }] });
+    u = u || { Peran: 'Admin', Status: 'Aktif' };
+    var gb = { TTD_URL: u.TTD_URL || '', Cap_URL: u.Cap_URL || '' };
+    function slot(k, label) { return '<div class="kartu-ttd"><div class="between"><b style="font-size:13px">' + label + '</b><span class="row" style="gap:4px"><button type="button" class="btn btn--soft btn--sm" data-up="' + k + '">' + ic('upload', 15) + 'Unggah</button><button type="button" class="icon-btn" data-hps="' + k + '" aria-label="Hapus">' + ic('x', 16) + '</button></span></div><div class="kartu-ttd__isi" data-gb="' + k + '">' + (gb[k] ? '<img src="' + esc(gb[k]) + '" alt="" style="max-height:60px;max-width:100%;object-fit:contain">' : '<span class="muted" style="font-size:12.5px">Memakai bawaan</span>') + '</div></div>'; }
+    var h = UI.modal({ judul: u.ID_Pengguna ? 'Ubah pengguna' : 'Tambah pengguna', sub: u.ID_Pengguna ? '' : 'Kosongkan PIN untuk membuat PIN acak (tampil sekali).', ukuran: 'md',
+      isi: UI.form([{ name: 'Nama', label: 'Nama', wajib: true, full: true }, { name: 'Username', label: 'Username', wajib: true, attr: ' autocapitalize="none" spellcheck="false" placeholder="mis. laras"', help: 'Huruf kecil, angka, titik, _ atau -.' }, { name: 'Email', label: 'Email Gmail', type: 'email', wajib: true, help: 'Untuk masuk dengan Google & undangan kalender.' },
+        { name: 'Peran', label: 'Peran', type: 'select', opsi: [{ v: 'Admin', l: 'Admin — operasional & keuangan' }, { v: 'Superadmin', l: 'Superadmin — + kelola akun & login' }] }, { name: 'Jabatan', label: 'Jabatan (di bawah tanda tangan invoice)', attr: ' placeholder="mis. Finance"' },
+        { name: 'No_WA', label: 'No. WhatsApp (notifikasi tim)', type: 'tel' }, { name: 'Status', label: 'Status', type: 'select', opsi: ['Aktif', 'Nonaktif'] }].concat(u.ID_Pengguna ? [] : [{ name: 'PIN', label: 'PIN awal (opsional)', type: 'password', attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 angka — kosong = acak"' }]), Object.assign({}, u, { Peran: YX.normalPeran(u.Peran) })) +
+        '<div class="grid-2" style="gap:12px;margin-top:12px">' + slot('TTD_URL', 'Tanda tangan') + slot('Cap_URL', 'Cap / stempel') + '</div>',
+      aksi: [{ label: 'Batal' }, { label: 'Simpan', kelas: 'btn--primary', klik: async function (hh, b) {
+        if (!UI.cekWajib(hh.body)) return false; var v = UI.bacaForm(hh.body); v.ID_Pengguna = u.ID_Pengguna || ''; v.Username = String(v.Username || '').trim().toLowerCase(); v.TTD_URL = gb.TTD_URL; v.Cap_URL = gb.Cap_URL;
+        if (v.PIN && !/^\d{6}$/.test(v.PIN)) { UI.toast('PIN harus 6 angka.', 'err'); return false; }
+        var r = await C.aksi('pengguna.simpan', v, { btn: b, diam: true }); if (r.success && r.data && r.data.pin) tampilPin(v.Nama, r.data.pin); else UI.toast(r.message, r.success ? 'ok' : 'err'); return r.success;
+      } }] });
+    h.el.addEventListener('click', async function (e) {
+      var up = e.target.closest('[data-up]'), hp = e.target.closest('[data-hps]');
+      if (hp) { gb[hp.dataset.hps] = ''; h.el.querySelector('[data-gb="' + hp.dataset.hps + '"]').innerHTML = '<span class="muted" style="font-size:12.5px">Dihapus — klik Simpan</span>'; return; }
+      if (!up) return; var k = up.dataset.up, g = await UI.pilihGambar({ max: 600, mime: 'image/png' }); if (!g) return;
+      var selesai = UI.proses('Mengunggah gambar'), r = await C.api('aset.unggah', { kind: k === 'TTD_URL' ? 'ttd' : 'cap', file: g }); selesai(r.success);
+      if (!r.success) { UI.toast(r.message, 'err'); return; } gb[k] = r.data.url; h.el.querySelector('[data-gb="' + k + '"]').innerHTML = '<img src="' + esc(r.data.url) + '" alt="" style="max-height:60px;max-width:100%;object-fit:contain">';
+    });
+  }
+  function aturPin(u, btn) {
+    UI.popover(btn, '<button class="menu-item" data-x="acak">' + ic('refresh-cw') + 'Reset PIN acak</button><button class="menu-item" data-x="atur">' + ic('key-round') + 'Tetapkan PIN…</button>', async function (e) {
+      var x = e.target.closest('[data-x]'); if (!x) return; UI.tutupPopover();
+      if (x.dataset.x === 'acak') { if (!(await UI.konfirmasi({ judul: 'Reset PIN ' + u.Nama + '?', teks: 'PIN lama & sesi akun itu langsung tidak berlaku.', ok: 'Reset PIN', bahaya: true }))) return; var r = await C.aksi('pengguna.resetPin', { id: u.ID_Pengguna }, { diam: true }); if (r.success) tampilPin(u.Nama, r.data.pin); else UI.toast(r.message, 'err'); return; }
+      UI.modal({ judul: 'Tetapkan PIN ' + u.Nama, ukuran: 'sm', isi: UI.form([{ name: 'pin', label: 'PIN baru (6 angka)', type: 'password', wajib: true, attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password"' }, { name: 'ulang', label: 'Ulangi PIN', type: 'password', wajib: true, attr: ' inputmode="numeric" maxlength="6" autocomplete="new-password"' }]) + '<p class="help muted" style="margin-top:8px">Sesi lama akun ini diakhiri. Sampaikan PIN langsung kepada pemilik akun.</p>',
+        aksi: [{ label: 'Batal' }, { label: 'Simpan PIN', kelas: 'btn--primary', ikon: 'key-round', klik: async function (hh, b) { var v = UI.bacaForm(hh.body); if (v.pin !== v.ulang) { UI.toast('Ulangi PIN tidak sama.', 'err'); return false; } return (await C.aksi('pengguna.aturPin', { id: u.ID_Pengguna, pin: v.pin }, { btn: b })).success; } }] });
+    });
   }
   function tampilPin(nama, pin) { UI.modal({ judul: 'PIN awal ' + nama, ukuran: 'sm', isi: '<div class="stack" style="align-items:center;gap:12px;text-align:center"><span class="ic-box" style="width:56px;height:56px">' + ic('key-round', 28) + '</span><div class="mono" style="font-size:36px;font-weight:800;letter-spacing:.3em">' + esc(pin) + '</div><p class="muted">Berikan langsung ke pengguna. PIN ini hanya tampil sekali — minta segera diganti lewat menu Profil.</p></div>', aksi: [{ label: 'Salin PIN', ikon: 'copy', tutup: false, klik: function () { try { navigator.clipboard.writeText(pin).then(function () { UI.toast('PIN disalin.', 'ok'); }); } catch (e) { UI.toast('Salin manual: ' + pin, 'info'); } } }, { label: 'Selesai', kelas: 'btn--primary' }] }); }
+
+  // ---------------------------------------------------------------- 7b. kop & dokumen
+  var DOK_NAMA = { rekap: 'Rekapitulasi (PDF)', penjualan: 'Laporan Penjualan', labarugi: 'Laporan Laba Rugi', report: 'Report & Analitik (PDF)', invoice: 'Invoice', manifest: 'Manifest' };
+  function dokDraft() { var d = U.parseJson(draftS().DOK, {}) || {}; return d; }
+  function setDok(jenis, k, v) { var d = dokDraft(), x = d[jenis] = d[jenis] || {}; if (v === '' || v == null) delete x[k]; else x[k] = v; if (!Object.keys(x).length) delete d[jenis]; draftS().DOK = Object.keys(d).length ? JSON.stringify(d) : ''; }
+  function setLabel(jenis, grup, k, v) { var d = dokDraft(), x = d[jenis] = d[jenis] || {}, l = x.label = x.label || {}; if (grup) { l[grup] = l[grup] || {}; if (v) l[grup][k] = v; else delete l[grup][k]; } else { if (v) l[k] = v; else delete l[k]; } draftS().DOK = JSON.stringify(d); }
+  function fDok(jenis, k, label, o) {
+    o = o || {}; var d = dokDraft(), v = ((d[jenis] || {})[k]); v = v == null ? '' : v; var id = 'dk-' + jenis + '-' + k;
+    if (o.opsi) return '<div class="field' + (o.full ? ' field--full' : '') + '"><label for="' + id + '">' + esc(label) + '</label><select class="select" id="' + id + '" data-dok="' + jenis + '" data-dk="' + k + '">' + o.opsi.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(v) === String(x[0]) ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>' + (o.help ? '<div class="help">' + o.help + '</div>' : '') + '</div>';
+    if (o.warna) return '<div class="field"><label for="' + id + '">' + esc(label) + '</label><div class="warna-pilih"><input type="color" id="' + id + '" data-dok="' + jenis + '" data-dk="' + k + '" value="' + esc(v || o.ph || '#0076A8') + '"><span class="mono">' + esc(v || 'bawaan') + '</span>' + (v ? '<button type="button" class="link-btn" data-act="dokHapusNilai" data-j="' + jenis + '" data-k="' + k + '">bawaan</button>' : '') + '</div></div>';
+    return '<div class="field' + (o.full ? ' field--full' : '') + '"><label for="' + id + '">' + esc(label) + '</label><input class="input" id="' + id + '" data-dok="' + jenis + '" data-dk="' + k + '" value="' + esc(v) + '" placeholder="' + esc(o.ph || '') + '">' + (o.help ? '<div class="help">' + o.help + '</div>' : '') + '</div>';
+  }
+  function tabDokumen() {
+    var S = draftS(), d = dokDraft(), kopU = d.kop || {}, j = st.dok || 'labarugi';
+    var ARAH = [['', 'Bawaan'], ['potret', 'Potret'], ['lanskap', 'Lanskap']], KRT = [['', 'Bawaan (A4)'], ['A4', 'A4'], ['F4', 'F4 / Folio'], ['Letter', 'Letter']], POS = [['', 'Ikuti kop umum'], ['kiri', 'Logo kiri'], ['tengah', 'Tengah'], ['kanan', 'Logo kanan']], YT = [['', 'Bawaan (ya)'], ['YA', 'Tampilkan'], ['TIDAK', 'Sembunyikan']];
+    var umum = kartu('Kop umum (semua dokumen)', 'Logo & identitas di kepala dokumen, gaya invoice. Kosong = memakai Perusahaan & invoice. Tiap dokumen boleh menimpa di bawah.',
+      '<div class="form">' + fDok('kop', 'nama', 'Nama perusahaan', { ph: S.PT_NAMA, full: true }) + fDok('kop', 'merek', 'Merek (baris kedua, miring berwarna)', { ph: S.PT_MEREK }) + fDok('kop', 'telp', 'Telepon', { ph: S.PT_TELP }) + fDok('kop', 'alamat', 'Alamat', { ph: S.PT_ALAMAT, full: true }) + fDok('kop', 'web', 'Website', { ph: S.PT_WEB }) + fDok('kop', 'email', 'Email', { ph: S.PT_EMAIL }) +
+      fDok('kop', 'posisi', 'Posisi logo', { opsi: [['', 'Kiri (bawaan)'], ['kiri', 'Kiri'], ['tengah', 'Tengah'], ['kanan', 'Kanan']] }) + fDok('kop', 'garis', 'Garis bawah kop', { opsi: [['', 'Ya (bawaan)'], ['YA', 'Ya'], ['TIDAK', 'Tidak']] }) + fDok('kop', 'warna', 'Warna aksen', { warna: true, ph: U.paletAktif(S).primary }) + '</div>' +
+      '<div class="aset-slot"><div class="aset-slot__img">' + (kopU.logo ? '<img src="' + esc(kopU.logo) + '" alt="Logo kop">' : '<img src="' + esc(S.LOGO_URL || 'assets/logo-yb.png') + '" alt="Logo aplikasi" style="opacity:.55">') + '</div><div class="row__text"><b>Logo kop</b><small class="muted">' + (kopU.logo ? 'Logo khusus dokumen.' : 'Kosong = logo aplikasi.') + '</small><div class="row" style="gap:6px;margin-top:6px"><button class="btn btn--soft btn--sm" data-act="dokLogo" data-j="kop">' + ic('upload', 15) + 'Unggah</button>' + (kopU.logo ? '<button class="btn btn--plain btn--sm" data-act="dokHapusNilai" data-j="kop" data-k="logo">Hapus</button>' : '') + '</div></div></div>', { ikon: 'building-2', cls: 'span-12' });
+    var pilih = '<div class="chips-scroll" role="tablist">' + ['labarugi', 'penjualan', 'rekap', 'report', 'invoice', 'manifest'].map(function (x) { return '<button class="chip ' + (j === x ? 'on' : '') + '" data-act="dokPilih" data-j="' + x + '">' + esc(DOK_NAMA[x]) + '</button>'; }).join('') + '</div>';
+    var isi = '<div class="form">';
+    if (j === 'invoice') isi += fDok(j, 'nama', 'Nama di kop invoice', { ph: kopU.nama || S.PT_NAMA, full: true }) + fDok(j, 'merek', 'Merek', { ph: kopU.merek || S.PT_MEREK }) + fDok(j, 'telp', 'Telepon', { ph: kopU.telp || S.PT_TELP }) + fDok(j, 'alamat', 'Alamat', { ph: kopU.alamat || S.PT_ALAMAT, full: true }) + fDok(j, 'web', 'Website', { ph: kopU.web || S.PT_WEB }) + '</div><p class="help muted">Warna, tabel, rekening & syarat invoice diatur di tab <a href="#/pengaturan/invoice">Perusahaan & invoice</a>.</p>';
+    else if (j === 'manifest') isi += fDok(j, 'nama', 'Nama di kop manifest', { ph: kopU.nama || S.PT_NAMA, full: true }) + '</div><p class="help muted">Tampil bila "Logo & kop" manifest diaktifkan (tab <a href="#/pengaturan/manifest">Manifest PDF</a>).</p>';
+    else {
+      var def = YX.DOK_DEFAULT[j] || {};
+      isi += fDok(j, 'tampilKop', 'Kop', { opsi: YT }) + fDok(j, 'judul', 'Judul dokumen', { ph: def.judul }) + fDok(j, 'nama', 'Nama perusahaan khusus dokumen ini', { ph: kopU.nama || S.PT_NAMA, full: true, help: j === 'labarugi' ? 'Mis. nama badan usaha induk untuk Laporan Laba Rugi.' : '' }) + fDok(j, 'merek', 'Merek (baris kedua kop)', { ph: kopU.merek || S.PT_MEREK, help: 'Kosong = ikut kop umum · tulis - untuk menyembunyikan.' }) +
+        fDok(j, 'posisi', 'Posisi logo', { opsi: POS }) + fDok(j, 'kertas', 'Ukuran kertas', { opsi: KRT }) + fDok(j, 'arah', 'Arah kertas', { opsi: ARAH }) + fDok(j, 'huruf', 'Ukuran huruf (%)', { opsi: [['', 'Bawaan (100%)'], ['85', '85%'], ['90', '90%'], ['100', '100%'], ['110', '110%'], ['120', '120%']] }) + fDok(j, 'warna', 'Warna aksen', { warna: true, ph: kopU.warna || U.paletAktif(S).primary }) +
+        fDok(j, 'kaki', 'Teks kaki halaman', { full: true, ph: 'Kosong = "Dicetak … oleh …"' }) +
+        (j === 'rekap' || j === 'penjualan' || j === 'labarugi' ? fDok(j, 'catatan', 'Catatan kaki otomatis', { opsi: YT }) : '') +
+        (j === 'penjualan' ? fDok(j, 'nol', 'Baris HPP bernilai 0', { opsi: [['', 'Tampilkan (bawaan)'], ['YA', 'Tampilkan'], ['TIDAK', 'Sembunyikan']] }) + fDok(j, 'L_PENJUALAN', 'Label penjualan', { ph: def.L_PENJUALAN }) + fDok(j, 'L_HPP', 'Label HPP', { ph: def.L_HPP }) + fDok(j, 'L_TOTAL', 'Label total biaya', { ph: def.L_TOTAL }) + fDok(j, 'L_LABA', 'Label laba', { ph: def.L_LABA }) : '') +
+        (j === 'labarugi' ? fDok(j, 'ttd', 'Blok tanda tangan', { opsi: YT }) : '') + '</div>';
+      if (j === 'penjualan') {
+        var lb = (d.penjualan || {}).label || {};
+        isi += ['YB', 'SB'].map(function (b) { return '<h3 class="form-sub">Label baris HPP — ' + (b === 'YB' ? 'YUKBANYUWANGI' : 'SUNRISE BOAT') + '</h3><div class="form">' + Object.keys(YX.LAP_LABEL_DEFAULT[b]).map(function (k) { return '<div class="field"><label class="mono soft">' + k + '</label><input class="input" data-lbl="penjualan" data-g="' + b + '" data-k="' + k + '" value="' + esc((lb[b] || {})[k] || '') + '" placeholder="' + esc(YX.LAP_LABEL_DEFAULT[b][k]) + '"></div>'; }).join('') + '</div>'; }).join('');
+      }
+      if (j === 'labarugi') {
+        var ll = (d.labarugi || {}).label || {};
+        isi += '<h3 class="form-sub">Label baris Laba Rugi</h3><p class="help muted">{persen} = persentase bulan itu, {periode} = nama bulan.</p><div class="form">' + Object.keys(YX.LR_LABEL_DEFAULT).map(function (k) { return '<div class="field"><label class="mono soft">' + k + '</label><input class="input" data-lbl="labarugi" data-k="' + k + '" value="' + esc(ll[k] || '') + '" placeholder="' + esc(YX.LR_LABEL_DEFAULT[k]) + '"></div>'; }).join('') + '</div>' +
+          '<h3 class="form-sub">Persentase & penanda tangan bawaan</h3><p class="help muted">Bisa diubah per bulan di menu Laporan Keuangan → Atur % & TTD.</p>' +
+          UI.form([{ name: 'LR_INSENTIF', label: 'Insentif bulanan (% laba kotor)', attr: ' inputmode="decimal"' }, { name: 'LR_TAX', label: 'Tax (% laba kotor)', attr: ' inputmode="decimal"' }, { name: 'LR_DIVIDEN', label: 'Dividen (% EAIT)', attr: ' inputmode="decimal"' }, { name: 'LR_DITAHAN', label: 'Laba ditahan untuk kas (% EAIT)', attr: ' inputmode="decimal"' }, { name: 'LR_DIREKTUR', label: 'Nama Direktur' }, { name: 'LR_FINANCE', label: 'Nama Finance' }], S);
+      }
+    }
+    var dokKartu = kartu('Tata letak per dokumen', 'Kosong = ikut kop umum & bawaan. Pratinjau memakai data terbaru (sebelum disimpan).', pilih + isi +
+      '<div class="row wrap" style="gap:8px"><button class="btn btn--ghost btn--sm" data-act="dokReset" data-j="' + j + '">' + ic('rotate-ccw', 16) + 'Kembalikan ' + esc(DOK_NAMA[j]) + ' bawaan</button></div>', { ikon: 'layout-template', cls: 'span-7 span-lg-12' });
+    var prev = '<section class="card card--pad0 span-5 span-lg-12 kertas-panel"><div class="kertas-panel__h"><b>Pratinjau</b><small class="muted">' + esc(DOK_NAMA[j]) + '</small></div><div id="pg-dok" class="kertas-tumpuk">' + (j === 'rekap' || j === 'report' ? '<div style="padding:16px"><p class="muted">PDF ' + esc(DOK_NAMA[j]) + ' dibuat langsung saat diunduh.</p><button class="btn btn--soft btn--sm" data-act="dokCoba" data-j="' + j + '">' + ic('file-down', 16) + 'Unduh contoh</button></div>' : UI.kerangka(5, 3)) + '</div></section>';
+    return '<div class="grid-12" style="align-items:start">' + umum + dokKartu + prev + '</div>';
+  }
+  var tokenDok = 0;
+  async function pratinjauDok(el) {
+    var box = el.querySelector('#pg-dok'); if (!box) return; var j = st.dok || 'labarugi', t = ++tokenDok, S = draftS(), k;
+    if (j === 'rekap' || j === 'report') return;
+    try {
+      if (j === 'invoice') k = await Dok.tataInvoice(contohInvoice(S), S);
+      else if (j === 'manifest') { var m = contohManifest(S); if (!m) { box.innerHTML = UI.kosong('clipboard-list', 'Belum ada pesanan untuk contoh'); return; } k = await Dok.tataManifest(m, Object.assign({}, S, { MNF_LOGO: 'YA' })); }
+      else { var ym = HT.geserBulan(U.hariIni().slice(0, 7), -1), lr = HT.labaRugi(Store.D, { periode: ym, S: S, today: U.hariIni() }); k = await Dok.tataLaporanKeuangan(j === 'penjualan' ? [HT.barisLaporan(lr, S, 'YB'), HT.barisLaporan(lr, S, 'SB')] : [HT.barisLaporan(lr, S, 'LR')]); }
+    } catch (e) { box.innerHTML = '<p class="muted" style="padding:16px">' + esc(e.message) + '</p>'; return; }
+    if (t !== tokenDok || !box.isConnected) return;
+    Dok.panelHalaman(box, k, { judul: 'Contoh ' + DOK_NAMA[j], nama: 'Contoh_' + j, sub: 'Pratinjau pengaturan yang belum disimpan' });
+  }
+  var pratinjauDokNanti = C.debounce(pratinjauDok, 350);
 
   // ---------------------------------------------------------------- 8. sistem
   function tabSistem() {
@@ -286,13 +388,14 @@
     },
     tab: function (el, diam) {
       var b = el.querySelector('#pg-body'); if (!b) return;
-      var m = { tampilan: tabTampilan, masuk: tabMasuk, sumber: tabSumber, invoice: tabInvoice, manifest: tabManifest, rekap: tabRekap, wa: tabWa, akses: tabAkses, pengguna: tabPengguna, sistem: tabSistem }[st.tab] || tabTampilan;
+      var m = { tampilan: tabTampilan, masuk: tabMasuk, akun: tabAkun, sumber: tabSumber, invoice: tabInvoice, dokumen: tabDokumen, manifest: tabManifest, rekap: tabRekap, wa: tabWa, pengguna: tabPengguna, sistem: tabSistem }[st.tab] || tabTampilan;
       var y = scrollY; b.innerHTML = m(); if (!diam) { b.classList.remove('fade'); void b.offsetWidth; b.classList.add('fade'); } else window.scrollTo(0, y);
       UI.siapkanForm(b);
       el.querySelectorAll('[data-act="tab"]').forEach(function (x) { x.classList.toggle('on', x.dataset.t === st.tab); });
-      el.querySelector('#pg-simpan').style.visibility = st.tab === 'pengguna' ? 'hidden' : 'visible';
+      el.querySelector('#pg-simpan').style.visibility = st.tab === 'pengguna' || (st.tab === 'akun' && !Store.isSuper()) ? 'hidden' : 'visible';
       H.tanda(el);
       if (st.tab === 'invoice' || st.tab === 'manifest') pratinjauKertas(el);
+      if (st.tab === 'dokumen') pratinjauDok(el);
       if (st.tab === 'masuk') pratinjauMasuk(el); else clearInterval(st.pmT);
       if (st.tab === 'wa' && st.tpl) daftarEvent().forEach(function (e) { cocokTemplate(el, e.kode); });
       if (st.tab === 'sumber' && (!st.sumber || !diam)) C.api('sumber.info', {}).then(function (r) { if (r.success) { st.sumber = r.data; if (r.data.tab) Store.D.Sumber_Tab = r.data.tab; if (st.tab === 'sumber' && el.isConnected) H.tab(el, true); } else UI.toast(r.message, 'err'); });
@@ -300,7 +403,7 @@
     },
     tanda: function (el) { var n = Object.keys(diubah()).length, t = el.querySelector('#pg-ubah'); if (t) { t.style.display = n ? '' : 'none'; t.innerHTML = ic('pencil', 14) + n + ' perubahan belum disimpan'; } },
     navigasi: function (el, args) { if (args[0] && args[0] !== st.tab) { st.tab = args[0]; H.tab(el); } },
-    segarkan: function (el) { if (['pengguna', 'sumber'].indexOf(st.tab) > -1) H.tab(el, true); }
+    segarkan: function (el) { if (['pengguna', 'sumber', 'akun'].indexOf(st.tab) > -1) H.tab(el, true); }
   };
 
   function masukan(el, e, ubah) {
@@ -321,10 +424,12 @@
     if (t.dataset.slide) { var sl = slideDraft(); sl[+t.closest('[data-si]').dataset.si][t.dataset.slide] = t.value; S.LOGIN_SLIDE = JSON.stringify(sl); }
     if (t.dataset.tpl) { var tp = U.parseJson(S.WA_TEMPLATE, {}) || {}, kd = t.closest('[data-kode]').dataset.kode, x2 = tp[kd] = tp[kd] || { bahasa: 'id', param: [] }; x2[t.dataset.tpl] = t.type === 'checkbox' ? t.checked : t.value.trim(); S.WA_TEMPLATE = JSON.stringify(tp); if (t.dataset.tpl === 'nama' || t.dataset.tpl === 'id') cocokTemplate(el, kd); }
     if (t.closest('[data-qp]')) { var pt = {}; el.querySelectorAll('[data-qp]').forEach(function (r) { var k = r.querySelector('[data-qpk]').value.trim(), v = r.querySelector('[data-qpv]').value; if (k) pt[k] = v; }); S.QONTAK_PETA = JSON.stringify(pt); }
-    if (t.dataset.akses) { var ak = {}; Object.keys(YX.MENU_DIATUR).forEach(function (m) { ak[m] = Array.from(el.querySelectorAll('[data-akses="' + m + '"]:checked')).map(function (x) { return x.value; }); }); S.AKSES_MENU = JSON.stringify(ak); }
+    if (t.dataset.dok) { setDok(t.dataset.dok, t.dataset.dk, t.value.trim ? t.value.trim() : t.value); if (t.type === 'color' && t.nextElementSibling) t.nextElementSibling.textContent = t.value.toUpperCase(); if (ubah && t.tagName === 'SELECT') H.tab(el, true); }
+    if (t.dataset.lbl) { setLabel(t.dataset.lbl, t.dataset.g || '', t.dataset.k, t.value.trim()); }
     if (t.id === 'sm-sembunyi' && ubah) { S.SUMBER_SEMBUNYIKAN_ID = t.checked ? 'YA' : 'TIDAK'; }
     H.tanda(el);
     if (st.tab === 'invoice' || st.tab === 'manifest') pratinjauNanti(el);
+    if (st.tab === 'dokumen' && (t.dataset.dok || t.dataset.lbl || /^LR_/.test(t.name || ''))) pratinjauDokNanti(el);
     if (st.tab === 'masuk') pratinjauMasukNanti(el);
   }
   async function unggahSlide() {
@@ -345,7 +450,8 @@
         if (!r.success) return;
         st.draft = null; Object.assign(Store.S, r.data.S); C.Tema.terapkan(Store.S); try { C.LS.del('yb:login'); } catch (e) { } if (!C.DEMO) { Store.info.waSiap = waSiapLokal(Store.S); Store.info.penyedia = Store.S.WA_PENYEDIA; }
         if (sembunyi) { var s2 = UI.proses('Mengatur kolom ID SISTEM di sheet'); var r2 = await C.api('sumber.sembunyi', { sembunyi: sembunyi === 'YA' }); s2(r2.success); if (!r2.success) UI.toast(r2.message, 'err'); }
-        if (kv.APP_NAMA || kv.APP_TAGLINE || kv.LOGO_URL || kv.AKSES_MENU) { App.renderShell(); App.route(true); } else H.tab(el, true);
+        if (kv.LOGIN_METODE) { try { C.LS.del('yb:loginMetode'); } catch (e) { } }
+        if (kv.APP_NAMA || kv.APP_TAGLINE || kv.LOGO_URL) { App.renderShell(); App.route(true); } else H.tab(el, true);
       },
       'default': async function (d, b) {
         var nama = { gambar: 'logo & favicon', tampilan: 'warna & huruf', invoice: 'pengaturan invoice', manifest: 'pengaturan manifest', rekap: 'label rekap', masuk: 'gambar & teks halaman masuk' }[d.g];
@@ -422,8 +528,28 @@
       qTes: async function (d, b) { var label = b.innerHTML; b.innerHTML = UI.putar(16) + 'Memeriksa…'; var r = await C.api('qontak.tes', {}); b.innerHTML = label; var box = el.querySelector('#pg-q-status'); if (box) box.innerHTML = '<div class="note ' + (r.success ? 'ok' : 'danger') + '">' + ic(r.success ? 'circle-check' : 'circle-alert') + '<span>' + esc(r.message) + '</span></div>'; },
       qSinkron: async function (d, b) { var r = await C.aksi('qontak.sinkron', {}, { btn: b, proses: 'Menyiapkan sinkron kontak Qontak' }); if (r.success) C.Pekerja.jalan(); },
       qUlang: async function (d, b) { if (!(await UI.konfirmasi({ judul: 'Kirim ulang semua kontak?', teks: 'Semua kontak pemesan dikirim lagi ke Qontak (diperbarui bila sudah ada).', ok: 'Kirim ulang', ikon: 'refresh-cw' }))) return; var r = await C.aksi('qontak.sinkron', { semua: true }, { btn: b, proses: 'Menyiapkan sinkron kontak Qontak' }); if (r.success) C.Pekerja.jalan(); },
-      userBaru: function () { formUser(); }, userEdit: function (d) { formUser(Store.get('Pengguna', d.id)); },
-      userPin: async function (d, b) { var u = Store.get('Pengguna', d.id); if (!(await UI.konfirmasi({ judul: 'Reset PIN ' + u.Nama + '?', teks: 'PIN lama langsung tidak berlaku.', ok: 'Reset PIN', bahaya: true }))) return; var r = await C.aksi('pengguna.resetPin', { id: d.id }, { btn: b, diam: true }); if (r.success) tampilPin(u.Nama, r.data.pin); else UI.toast(r.message, 'err'); },
+      userBaru: function () { if (Hal.hanyaSuper()) formUser(); }, userEdit: function (d) { if (Hal.hanyaSuper()) formUser(Store.get('Pengguna', d.id)); },
+      userPin: function (d, b) { if (Hal.hanyaSuper()) aturPin(Store.get('Pengguna', d.id), b); },
+      profil: function () { App.profil(); },
+      gSimpan: async function (d, b) {
+        var inp = el.querySelector('#g-cid'), v = (inp.value || '').trim(); if (!v) { UI.toast('Tempel Client ID dulu.', 'warn'); return; }
+        if (!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(v)) { UI.toast('Format Client ID: 123456789-xxxx.apps.googleusercontent.com', 'err'); return; }
+        var label = b.innerHTML; b.classList.add('loading'); b.innerHTML = UI.putar(16) + 'Menyimpan…';
+        var r = await C.api('rahasia.simpan', { kunci: 'GOOGLE_CLIENT_ID', nilai: v }); b.classList.remove('loading'); b.innerHTML = label; UI.toast(r.message, r.success ? 'ok' : 'err');
+        if (r.success) { Store.info.rahasia = Store.info.rahasia || {}; Store.info.rahasia.GOOGLE_CLIENT_ID = { ada: true, samar: r.data.samar || v }; try { C.LS.del('yb:loginMetode'); } catch (e) { } H.tab(el, true); }
+      },
+      gHapus: async function () { if (!(await UI.konfirmasi({ judul: 'Hapus Client ID Google?', teks: 'Tombol Google hilang dari halaman masuk. Bila metode "Hanya Google" aktif, otomatis kembali ke "Google + PIN".', ok: 'Hapus', bahaya: true }))) return; var r = await C.api('rahasia.simpan', { kunci: 'GOOGLE_CLIENT_ID', nilai: '__HAPUS__' }); UI.toast(r.message, r.success ? 'ok' : 'err'); if (r.success) { Store.info.rahasia.GOOGLE_CLIENT_ID = { ada: false, samar: '' }; if (C.DEMO && Store.S.LOGIN_METODE === 'google') await C.aksi('pengaturan.simpan', { kv: { LOGIN_METODE: 'keduanya' } }, { diam: true }); st.draft = null; H.tab(el, true); } },
+      dokPilih: function (d) { st.dok = d.j; H.tab(el, true); },
+      dokHapusNilai: function (d) { setDok(d.j, d.k, ''); H.tab(el, true); H.tanda(el); },
+      dokReset: function (d) { var x = dokDraft(); delete x[d.j]; draftS().DOK = Object.keys(x).length ? JSON.stringify(x) : ''; H.tab(el, true); H.tanda(el); },
+      dokLogo: async function (d) { var g = await UI.pilihGambar({ max: 600, svg: true, mime: 'image/png' }); if (!g) return; var selesai = UI.proses('Mengunggah logo kop'), up = await C.api('aset.unggah', { kind: 'dokumen', file: g }); selesai(up.success); if (!up.success) { UI.toast(up.message, 'err'); return; } setDok(d.j, 'logo', up.data.url); H.tab(el, true); H.tanda(el); },
+      dokCoba: async function (d) {
+        var S0 = Store.S; Store.S = draftS();
+        try {
+          if (d.j === 'rekap') { var bl = HT.geserBulan(U.hariIni().slice(0, 7), -1), sh = HT.dataRekapSheet(Store.D, Store.S, U.hariIni(), bl); await Dok.laporanRekap(sh, HT.labelRekap(Store.S), U.labelBulan(bl)); }
+          else { var b0 = U.hariIni().slice(0, 7), x = HT.report(Store.D, { bulan: b0, basis: 'trip', S: Store.S, today: U.hariIni() }); x.margin = HT.reportMargin(Store.D, { periode: b0.slice(0, 4), S: Store.S, today: U.hariIni() }); await Dok.laporanReport(x); }
+        } catch (e) { UI.toast(e.message, 'err'); } finally { Store.S = S0; }
+      },
       resetDemo: async function () { if (!(await UI.konfirmasi({ judul: 'Reset data demo?', teks: 'Semua perubahan di Mode Demo dihapus dan data contoh dimuat ulang.', ok: 'Reset', bahaya: true }))) return; var r = await C.api('demo.reset', {}); if (r.success) { Store.D = r.data.D; Store.S = Demo.S(Store.D); C.Tema.terapkan(Store.S); UI.toast(r.message, 'ok'); App.renderShell(); App.go('dashboard'); App.route(true); } }
     };
   }

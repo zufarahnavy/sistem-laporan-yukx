@@ -1307,3 +1307,85 @@ html.kunci-gulir,html.kunci-gulir body{overflow:hidden}
   .bt--judul{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
   .bt--judul .bt__tanda{grid-column:1 / 3;grid-row:2}
 }
+
+/* ===================================================================== v2.2 */
+/* Rekap per kloter: pemisah antar tab (1 baris), sel isian manual */
+table.rk tr.rk-pisah td{background:var(--c-surface-2);padding:6px 12px;border-top:1px solid var(--c-border);border-bottom:1px solid var(--c-border);text-align:left;position:static}
+table.rk tr.rk-pisah span{font-weight:800;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-primary-dark);margin-right:10px}
+:root[data-theme="dark"] table.rk tr.rk-pisah span{color:var(--c-primary-soft)}
+table.rk tr.rk-pisah small{font-size:11.5px;color:var(--c-text-muted);font-weight:600}
+td.rk__man,tr.rk-man td:last-child{box-shadow:inset 0 -2px 0 var(--c-accent);background:color-mix(in srgb,var(--c-accent) 9%,transparent)}
+tr.rk-estimasi td{color:var(--c-text-muted)}
+.rk-leg.man{background:color-mix(in srgb,var(--c-accent) 18%,transparent);box-shadow:inset 0 -3px 0 var(--c-accent)}
+.rk-rinci .input--sm{min-height:34px;font-size:13px;padding:4px 8px;width:100%;min-width:96px;max-width:150px;margin-left:auto;display:block}
+.rk-anggota{padding:6px 0;border-bottom:1px dashed var(--c-border)}
+.rk-anggota:last-child{border-bottom:0}
+.rk-anggota .row__text{flex:1;min-width:0}
+.input--sm{min-height:36px;font-size:13.5px}
+
+/* Halaman masuk: Google + PIN */
+.masuk2__atau{display:flex;align-items:center;gap:12px;color:var(--c-text-muted);font-size:12.5px;font-weight:600;margin:2px 0}
+.masuk2__atau::before,.masuk2__atau::after{content:"";flex:1;height:1px;background:var(--c-border)}
+.masuk2__google{display:flex;justify-content:center;min-height:44px}
+.masuk2__google > div{max-width:100%}
+.masuk2__gmuat{display:flex;align-items:center;gap:8px;color:var(--c-text-muted);font-size:13px}
+.btn--google{background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border-strong);gap:10px;font-weight:700}
+.btn--google:hover{border-color:var(--c-primary);background:var(--c-surface-2)}
+.masuk__akun > div{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+
+/* Profil: tanda tangan & cap */
+.kartu-ttd{border:1px solid var(--c-border);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kartu-ttd__isi{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-conic-gradient(var(--c-surface-2) 0 25%,var(--c-surface) 0 50%) 0 0/14px 14px;border-radius:var(--r-sm);padding:6px;text-align:center}
+
+/* Laporan keuangan (Laporan Penjualan & Laba Rugi) */
+.lk-tab{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.lk-kertas{max-width:760px;margin:0 auto;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:28px 32px;box-shadow:var(--shadow-card)}
+.lk-kop{display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:2px solid var(--lk-warna,var(--c-primary));margin-bottom:16px}
+.lk-kop img{width:52px;height:52px;object-fit:contain;flex:none}
+.lk-kop__t b{display:block;font-size:15px;letter-spacing:.02em}
+.lk-kop__t i{display:block;font-weight:800;color:var(--lk-warna,var(--c-primary));font-size:13px}
+.lk-kop__t small{display:block;color:var(--c-text-muted);font-size:12px}
+.lk-kop--tengah{flex-direction:column;text-align:center}
+.lk-judul{text-align:center;margin-bottom:14px}
+.lk-judul h2{font-size:18px;letter-spacing:.04em;margin:0}
+.lk-judul p{margin:2px 0 0;color:var(--c-text-muted);font-weight:600}
+table.lk{width:100%;border-collapse:collapse;font-size:14px}
+table.lk td{padding:7px 6px;vertical-align:top}
+table.lk td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.lk tr.lk-h td{font-weight:800;padding-top:14px;letter-spacing:.02em}
+table.lk tr.lk-i td:first-child{padding-left:22px}
+table.lk tr.lk-sub td.num{border-top:1px solid var(--c-text)}
+table.lk tr.lk-tot td{font-weight:800;border-top:1px solid var(--c-text);border-bottom:3px double var(--c-text)}
+table.lk tr.lk-hl td{background:color-mix(in srgb,var(--lk-warna,var(--c-primary)) 8%,transparent);font-weight:800}
+table.lk td.neg{color:var(--c-danger)}
+.lk-ttd{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:28px;text-align:center}
+.lk-ttd b{display:block;margin-top:58px;text-decoration:underline;text-underline-offset:3px}
+.lk-ttd small{display:block;font-weight:700;letter-spacing:.04em}
+.lk-ttd__tgl{grid-column:1 / -1;text-align:right;font-weight:600}
+.lk-ttd__kt{grid-column:1 / -1;font-weight:700;margin-bottom:-12px}
+.lk-tertunda{max-width:760px;margin:0 auto 14px}
+@media (max-width:640px){ .lk-kertas{padding:18px 14px;border-radius:var(--r-md)} table.lk{font-size:13px} table.lk tr.lk-i td:first-child{padding-left:12px} }
+
+/* Tim Lapang & jadwal */
+.tl-kartu{display:flex;flex-direction:column;gap:10px}
+.tl-kartu__h{display:flex;align-items:center;gap:12px}
+.tl-tugas{display:flex;flex-direction:column;gap:6px}
+.tl-tugas__i{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:var(--r-sm);background:var(--c-surface-2);font-size:13px}
+.tl-tugas__i.bentrok{background:var(--c-danger-tint);box-shadow:inset 3px 0 0 var(--c-danger)}
+.tl-tugas__i.lewat{opacity:.62}
+.tl-tugas__tgl{font-weight:800;font-variant-numeric:tabular-nums;font-size:12.5px}
+@media (max-width:560px){ .tl-tugas__i{grid-template-columns:1fr auto} .tl-tugas__tgl{grid-column:1 / -1} }
+
+/* Audit log */
+.log-akun{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:16px}
+.log-akun button{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);text-align:left;cursor:pointer;min-width:0;transition:border-color .18s,box-shadow .18s}
+.log-akun button:hover{border-color:var(--c-primary)}
+.log-akun button[aria-pressed="true"]{border-color:var(--c-primary);box-shadow:0 0 0 3px var(--c-primary-tint)}
+.log-akun .row__text{min-width:0}
+.log-akun small{display:block;color:var(--c-text-muted);font-size:11.5px}
+
+/* Pengaturan dokumen */
+.dok-pratinjau{border:1px solid var(--c-border);border-radius:var(--r-md);overflow:hidden;background:#fff}
+.dok-pratinjau .kertas-svg{display:block;width:100%;height:auto}
+.warna-pilih{display:flex;align-items:center;gap:8px}
+.warna-pilih input[type=color]{width:44px;height:38px;border:1px solid var(--c-border);border-radius:var(--r-sm);padding:2px;background:var(--c-surface)}
