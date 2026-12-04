@@ -5,5 +5,5 @@
    Biarkan seperti ini untuk Mode Demo (data contoh di perangkat).
    ===================================================================== */
 window.APP_CONFIG = {
-  GAS_URL: 'https://script.google.com/macros/s/AKfycbyPFIWVmt-_kHKKd0bMcelHJynkcMN-UfUtk8PeG6Dt-BH_GhclBNLTxVmpBY6lGLyp/exec'
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbw0Oni-JyuLJN7pojGWP5LHvw-_tBJ13rU7Jh3UUoG_qznnssFI_yFwUchXIk6e31Nl/exec/exec'
 };
