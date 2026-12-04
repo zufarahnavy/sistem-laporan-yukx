@@ -2,7 +2,8 @@
    YukBanyuwangi — Invoice (model invoice klien)
    Admin mengisi invoice pertama tiap pemesan; nomor invoice & Customer ID
    dipakai lagi sampai invoice pelunasan. Pratinjau = PDF (satu tata letak).
-   Terbit → PDF ke Google Drive (link publik) → opsional kirim WA/Email.
+   Terbit → PDF ke Google Drive (link publik) → kirim manual lewat WhatsApp
+   (v2.2.2, tanpa pihak ketiga) atau otomatis lewat layanan WA/Email.
    ===================================================================== */
 (function () {
   'use strict';
@@ -119,7 +120,7 @@
         (inv && inv.Status === 'Draft' && inv.Link_PDF ? '<div class="note warn" style="margin-bottom:10px">' + ic('triangle-alert') + '<span>Invoice diubah setelah terbit. Terbitkan ulang agar PDF di Drive diperbarui.</span></div>' : '') +
         '<div class="stack" style="gap:8px">' + (adm && (!inv || inv.Status !== 'Batal') ? '<button class="btn btn--primary btn--block" data-act="terbit">' + ic('send', 18) + '<span>' + (inv && inv.Link_PDF ? 'Terbitkan ulang' : 'Terbitkan PDF') + '</span></button><button class="btn btn--ghost btn--block" data-act="simpan">' + ic('save', 18) + '<span>Simpan draft</span></button>' : '') +
         '<button class="btn btn--ghost btn--block" data-act="unduh">' + ic('file-down', 18) + '<span>Unduh PDF</span></button>' +
-        (inv && inv.Status === 'Terbit' ? '<button class="btn btn--soft btn--block" data-act="kirim">' + ic('message-circle', 18) + '<span>Kirim ke tamu</span></button>' : '') +
+        (inv && inv.Status === 'Terbit' ? '<button class="btn btn--wa btn--block" data-act="kirimManual">' + ic('message-circle', 18) + '<span>Kirim manual lewat WhatsApp</span></button><button class="btn btn--soft btn--block" data-act="kirim">' + ic('send', 18) + '<span>Kirim otomatis (WA/Email)</span></button>' : '') +
         (adm && inv && inv.Status === 'Terbit' ? '<button class="btn btn--plain btn--block" data-act="batal">' + ic('circle-x', 18) + '<span>Batalkan invoice</span></button>' : '') +
         (adm && inv && inv.Status === 'Draft' ? '<button class="btn btn--plain btn--block" data-act="hapus">' + ic('trash-2', 18) + '<span>Hapus draft</span></button>' : '') + '</div>';
     },
@@ -164,9 +165,10 @@
         profilTtd: function () { App.profil(); },
         terbit: function () { terbit(el); },
         unduh: async function () { var v = vDari(st.f), k = await Dok.tataInvoice(v); if (!Dok.bolehUnduh()) return; var selesai = UI.proses('Membuat PDF'); try { (await Dok.pdfDari(k)).save(Dok.namaFile(v.namaFile) + '.pdf'); selesai(true, 'PDF diunduh'); C.api('laporan.catat', { jenis: 'invoice', periode: v.inv.No_Invoice, format: 'pdf' }, { senyap: true }); } catch (e) { selesai(false); UI.toast(e.message, 'err'); } },
+        kirimManual: function () { if (st.f && st.f.ID_Invoice) KirimWA.invoice(st.f.ID_Invoice); },
         kirim: async function (d, b) {
           var inf = HT.infoPesanan(Store.get('Pesanan', st.f.ID_Pesanan) || {}, Store.S);
-          var ok = await UI.konfirmasi({ judul: 'Kirim invoice ke tamu?', teks: 'Link PDF dikirim lewat WhatsApp' + (inf.hp ? ' ke ' + esc(inf.hp) : '') + (inf.email ? ' dan email ke ' + esc(inf.email) : '') + '.', ok: 'Kirim', ikon: 'send' });
+          var ok = await UI.konfirmasi({ judul: 'Kirim otomatis ke tamu?', teks: 'Link PDF dikirim lewat layanan WhatsApp (Fonnte / Meta / Qontak)' + (inf.hp ? ' ke ' + esc(inf.hp) : '') + (inf.email ? ' dan email ke ' + esc(inf.email) : '') + '. Belum memasang layanan WA? Pakai <b>Kirim manual lewat WhatsApp</b>.', ok: 'Kirim', ikon: 'send' });
           if (!ok) return; var r = await C.aksi('invoice.kirim', { id: st.f.ID_Invoice, wa: true, email: !!inf.email }, { btn: b, proses: 'Mengantrekan kiriman' }); if (r.success) C.Pekerja.jalan();
         },
         batal: async function (d, b) { var a = await UI.konfirmasi({ judul: 'Batalkan invoice ' + st.f.No_Invoice + '?', teks: 'Invoice ditandai BATAL (tetap tersimpan sebagai arsip).', ok: 'Batalkan', bahaya: true, input: { label: 'Alasan', wajib: true } }); if (!a) return; var r = await C.aksi('invoice.batal', { id: st.f.ID_Invoice, alasan: a }, { btn: b }); if (r.success) { st.f = dariInvoice(Store.get('Invoice', st.f.ID_Invoice)); H.editor(el); } },

@@ -1445,3 +1445,29 @@ table.lk,table.lr-mini{min-width:0}
 .search-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .psn-baris__nama{overflow-wrap:anywhere}
 @media (max-width:720px){ tbody td.main{align-items:stretch} tbody td.main > *{max-width:100%} }
+
+/* ---------- v2.2.2 — kirim manual lewat WhatsApp (tanpa pihak ketiga) ---------- */
+.btn--wa{background:#0F7A5A;color:#fff} .btn--wa:hover{background:#0B654A} .btn--wa:focus-visible{outline:3px solid rgba(15,122,90,.4);outline-offset:2px}
+.btn--siap{box-shadow:0 0 0 3px var(--c-ok-tint),0 0 0 1px var(--c-ok) inset}
+.wam{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--s-4);align-items:start}
+.wam-prev{background:#EFE7DE;border-radius:var(--r-md);padding:14px;min-width:0}
+.wa-bubble{background:#E7FFDB;color:#111B21;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(0,0,0,.08);max-width:100%}
+.wa-bubble__jam{text-align:right;font-size:11px;color:#667781;margin-top:4px}
+.wa-tautan{color:#027EB5;text-decoration:underline}
+.wam-var{display:flex;flex-wrap:wrap;gap:6px}
+.wam-var .chip{font-family:ui-monospace,'SF Mono','Cascadia Code',Menlo,monospace;font-size:12.5px}
+.wam-kv{grid-template-columns:auto minmax(0,1fr);font-size:12.5px}
+.wam-kv dt{font-size:12px} .wam-kv dd{text-align:left;font-weight:500;white-space:normal}
+.wam-daftar{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wam-baris{border:1px solid var(--c-border);border-radius:var(--r-md);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;background:var(--c-surface);transition:border-color .2s,background .2s}
+.wam-baris.selesai{border-color:var(--c-ok);background:var(--c-ok-tint)}
+.wam-baris__info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wam-baris__info .sub{font-size:12.5px;color:var(--c-text-muted)}
+.wam-baris__aksi{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.wam-baris__pesan{grid-column:1/-1}
+.wam-baris__pesan summary{cursor:pointer;font-size:13px;color:var(--c-text-muted);width:max-content;max-width:100%}
+.wam-baris__pesan .textarea{margin-top:8px}
+@media (max-width:820px){ .wam{grid-template-columns:minmax(0,1fr)} .wam .wam-pdf{order:-1} }
+@media (max-width:560px){ .wam-baris{grid-template-columns:minmax(0,1fr)} .wam-baris__aksi{justify-content:flex-start} }
+.aksi-baris{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+@media (max-width:720px){ .aksi-baris{justify-content:flex-start} }

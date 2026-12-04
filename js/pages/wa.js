@@ -1,8 +1,9 @@
-/* YukBanyuwangi — Halaman WhatsApp & Notifikasi + CRM Kontak (Fonnte / Meta Cloud API / Qontak, Email, blast per batch) */
+/* YukBanyuwangi — Halaman WhatsApp & Notifikasi + CRM Kontak (Fonnte / Meta Cloud API / Qontak, Email, blast per batch)
+   v2.2.2: tab "Kirim manual" — isian template kirim invoice & pengingat manual lewat WhatsApp (tanpa pihak ketiga). */
 (function () {
   'use strict';
   var C = window.Core, Store = C.Store, esc = C.esc, ic = C.ic, F = C.F, U = C.U, HT = C.HT;
-  var st = { tab: 'blast', aud: null, pilih: {}, pesan: 'Halo {nama} 👋\n\n', judul: '', batch: 0, jeda: '', blast: '', auto: false, qf: 'semua', kanal: '', crmQ: '', crmSeg: '', crmF: '', crmPilih: {}, crmHal: 1 }, autoT = null;
+  var st = { tab: 'manual', aud: null, pilih: {}, pesan: 'Halo {nama} 👋\n\n', judul: '', batch: 0, jeda: '', blast: '', auto: false, qf: 'semua', kanal: '', crmQ: '', crmSeg: '', crmF: '', crmPilih: {}, crmHal: 1 }, autoT = null;
 
   function kpiAntrean() { var a = Store.D.AntrianNotif; return { antri: a.filter(function (r) { return r.Status === 'Antri' || r.Status === 'Proses'; }).length, ok: a.filter(function (r) { return r.Status === 'Terkirim'; }).length, gagal: a.filter(function (r) { return r.Status === 'Gagal'; }).length, batal: a.filter(function (r) { return r.Status === 'Batal'; }).length }; }
   function waBadge(s) { return s === 'Terdaftar' ? '<span class="badge ok" style="height:20px;font-size:10.5px">✓ WA</span>' : s === 'Tidak Terdaftar' ? '<span class="badge danger" style="height:20px;font-size:10.5px">✕ bukan WA</span>' : '<span class="badge neutral" style="height:20px;font-size:10.5px">? belum dicek</span>'; }
@@ -139,7 +140,7 @@
       var k = kpiAntrean();
       el.innerHTML = Hal.kepala({ crumbs: ['Sistem', 'WhatsApp & notifikasi'], judul: 'WhatsApp, Notifikasi & CRM', sub: 'Notifikasi otomatis ke pelanggan & tim internal (WhatsApp + Gmail), blast per batch anti-banned, dan CRM kontak Nama · Email · WhatsApp.',
         aksi: '<span class="status-pill">' + ic('message-circle', 16, Store.S.NOTIF_WA_AKTIF === 'YA' ? 'ok' : 'muted') + 'WA ' + (Store.S.NOTIF_WA_AKTIF === 'YA' ? 'aktif' : 'nonaktif') + '</span><span class="status-pill">' + ic('mail', 16, Store.S.NOTIF_EMAIL_AKTIF === 'YA' ? 'primary' : 'muted') + 'Email ' + (Store.S.NOTIF_EMAIL_AKTIF === 'YA' ? 'aktif' : 'nonaktif') + '</span>' }) +
-        '<div class="tabs">' + [['blast', 'megaphone', 'Blast WhatsApp'], ['antrean', 'inbox', 'Antrean & riwayat'], ['crm', 'contact', 'CRM kontak'], ['konfig', 'settings', 'Konfigurasi']].map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + ic(t[1], 16) + t[2] + (t[0] === 'antrean' && k.gagal ? ' <span class="badge danger" style="height:18px">' + k.gagal + '</span>' : '') + '</button>'; }).join('') + '</div><div id="wa-body" class="fade"></div>';
+        '<div class="tabs">' + [['manual', 'message-circle', 'Kirim manual'], ['blast', 'megaphone', 'Blast WhatsApp'], ['antrean', 'inbox', 'Antrean & riwayat'], ['crm', 'contact', 'CRM kontak'], ['konfig', 'settings', 'Konfigurasi']].map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + ic(t[1], 16) + t[2] + (t[0] === 'antrean' && k.gagal ? ' <span class="badge danger" style="height:18px">' + k.gagal + '</span>' : '') + '</button>'; }).join('') + '</div><div id="wa-body" class="fade"></div>';
       Hal.aksiPeta(el, aksiWa(el));
       el.oninput = function (e) {
         if (e.target.id === 'bl-pesan') { st.pesan = e.target.value; isiBlast(el); }
@@ -164,14 +165,16 @@
       if (st.tab === 'antrean') { b.innerHTML = tabAntrean(); isiAntrean(el); }
       if (st.tab === 'crm') { b.innerHTML = tabCrm(); isiCrm(el); }
       if (st.tab === 'konfig') { st.mx = null; b.innerHTML = tabKonfig(); }
+      if (st.tab === 'manual') b.innerHTML = KirimWA.tabHTML();
       UI.hitungNaik(b);
     },
     navigasi: function (el, args) { st.tab = args[0] || st.tab; H.tab(el); },
-    segarkan: function (el) { if (st.tab === 'blast') isiBlast(el); if (st.tab === 'antrean') { var k = kpiAntrean(); var s = el.querySelectorAll('#wa-body .stat__val'); [k.antri, k.ok, k.gagal, k.batal].forEach(function (v, i) { if (s[i]) s[i].textContent = v; }); isiAntrean(el); } if (st.tab === 'crm') isiCrm(el); }
+    segarkan: function (el) { if (st.tab === 'manual') { var bm = el.querySelector('#wa-body'); if (bm && !bm.contains(document.activeElement)) bm.innerHTML = KirimWA.tabHTML(); } if (st.tab === 'blast') isiBlast(el); if (st.tab === 'antrean') { var k = kpiAntrean(); var s = el.querySelectorAll('#wa-body .stat__val'); [k.antri, k.ok, k.gagal, k.batal].forEach(function (v, i) { if (s[i]) s[i].textContent = v; }); isiAntrean(el); } if (st.tab === 'crm') isiCrm(el); }
   };
   function aksiWa(el) {
     return {
       tab: function (d) { st.tab = d.t; history.replaceState(null, '', '#/wa/' + d.t); H.tab(el); },
+      tplManual: function (d) { KirimWA.aturTemplate(d.j); },
       muat: async function (d, b) { var r = await C.aksi('wa.audiens', filterAud(el), { btn: b, diam: true }); if (r.success) { st.aud = r.data; st.pilih = {}; isiBlast(el); UI.toast(r.data.rows.length + ' kontak dimuat.', 'ok'); } },
       deteksi: async function (d, b) { if (!st.aud) { UI.toast('Muat penerima dulu.', 'warn'); return; } await deteksi(st.aud.rows.map(function (x) { return x.hp; }), b); var r = await C.aksi('wa.audiens', filterAud(el), { diam: true }); if (r.success) { st.aud = r.data; isiBlast(el); } },
       'var': function (d) { var ta = el.querySelector('#bl-pesan'), p = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, p) + d.v + ta.value.slice(p); st.pesan = ta.value; ta.focus(); isiBlast(el); },

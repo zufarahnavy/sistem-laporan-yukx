@@ -2,7 +2,8 @@
    YukBanyuwangi — Tagihan (Finance)
    Sisa tagihan per pesanan = Total sheet − DP sheet − pembayaran yang
    dicatat Finance. Finance menandai lunas/belum, mengatur jatuh tempo,
-   mengirim pengingat WA/Email (manual atau otomatis H-sekian).
+   mengirim pengingat: manual lewat WhatsApp (v2.2.2, tanpa pihak ketiga)
+   atau lewat layanan WA/Email (sekarang / otomatis H-sekian).
    ===================================================================== */
 (function () {
   'use strict';
@@ -48,7 +49,7 @@
         '<button class="btn btn--primary btn--block" data-x="bayar" style="margin-top:12px">' + ic('wallet', 18) + 'Simpan pembayaran</button></div>' +
         '<div class="card card--tight"><b style="display:block;margin-bottom:10px">Status & jatuh tempo</b><div class="seg seg--block" style="margin-bottom:12px">' + [['', 'Otomatis'], ['Lunas', 'Lunas'], ['Belum Lunas', 'Belum lunas']].map(function (x) { return '<button data-x="tandai" data-s="' + x[0] + '" class="' + (t.manual === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="tg-jt">Jatuh tempo</label><input class="input" id="tg-jt" type="date" value="' + esc(U.tgl(t.tg.Jatuh_Tempo) || '') + '"></div><button class="btn btn--ghost" data-x="atur">Simpan</button></div><p class="help muted" style="margin-top:6px">Kosong = hari pertama trip (sesuai syarat invoice).</p>' +
-        (!t.lunas && t.sisa > 0 ? '<button class="btn btn--soft btn--block" data-x="ingat" style="margin-top:12px">' + ic('bell', 18) + 'Kirim pengingat sekarang</button>' : '') + '</div>' : '<p class="muted">Masuk untuk mencatat pembayaran & mengirim pengingat.</p>');
+        (!t.lunas && t.sisa > 0 ? '<div class="stack" style="gap:8px;margin-top:14px"><b style="font-size:13.5px">Kirim pengingat</b><button class="btn btn--wa btn--block" data-x="manual">' + ic('message-circle', 18) + 'Manual lewat WhatsApp</button><button class="btn btn--soft btn--block" data-x="ingat">' + ic('bell', 18) + 'Otomatis sekarang (WA/Email)</button></div>' : '') + '</div>' : '<p class="muted">Masuk untuk mencatat pembayaran & mengirim pengingat.</p>');
   }
   function bukaDrawer(id) {
     var p = Store.get('Pesanan', id); if (!p) return;
@@ -64,6 +65,7 @@
       if (x === 'hapusBayar') { if (await UI.konfirmasi({ judul: 'Hapus catatan pembayaran?', ok: 'Hapus', bahaya: true })) C.aksi('bayar.hapus', { id: b.dataset.id }); }
       if (x === 'tandai') { var r2 = await C.aksi('tagihan.tandai', { ID_Pesanan: id, status: b.dataset.s, kabari: b.dataset.s === 'Lunas' }, { proses: 'Memperbarui status tagihan' }); if (r2.success) C.Pekerja.jalan(); }
       if (x === 'atur') C.aksi('tagihan.atur', { ID_Pesanan: id, Jatuh_Tempo: h.el.querySelector('#tg-jt').value }, { btn: b });
+      if (x === 'manual') KirimWA.pengingat(id);
       if (x === 'ingat') { var r3 = await C.aksi('tagihan.ingatkan', { ids: [id], wa: true, email: true }, { btn: b, proses: 'Mengantrekan pengingat' }); if (r3.success) C.Pekerja.jalan(); }
     });
   }
@@ -94,9 +96,10 @@
         otomatis: aturOtomatis,
         semua: function () { saring(semua()).forEach(function (t) { if (!t.lunas && t.sisa > 0) st.pilih[t.id] = 1; }); H.isi(el); },
         kosongkan: function () { st.pilih = {}; H.isi(el); },
+        manualBanyak: function () { var ids = Object.keys(st.pilih); if (ids.length) KirimWA.pengingatBanyak(ids); },
         ingatkan: async function (d, b) {
           var ids = Object.keys(st.pilih); if (!ids.length) return;
-          if (!(await UI.konfirmasi({ judul: 'Kirim pengingat ke ' + ids.length + ' tamu?', teks: 'Pesan sisa tagihan masuk antrean WhatsApp/Email dan terkirim bertahap.', ok: 'Kirim pengingat', ikon: 'bell' }))) return;
+          if (!(await UI.konfirmasi({ judul: 'Kirim pengingat otomatis ke ' + ids.length + ' tamu?', teks: 'Pesan sisa tagihan masuk antrean layanan WhatsApp (Fonnte / Meta / Qontak) / Email dan terkirim bertahap. Belum memasang layanan WA? Pakai <b>Manual WA</b>.', ok: 'Kirim pengingat', ikon: 'bell' }))) return;
           var r = await C.aksi('tagihan.ingatkan', { ids: ids, wa: true, email: true }, { btn: b, proses: 'Mengantrekan pengingat' }); if (r.success) { st.pilih = {}; H.isi(el); C.Pekerja.jalan(); }
         }
       }, function (e) { if (e.target.closest('input')) return; var r = e.target.closest('tr[data-row]'); if (r) bukaDrawer(r.dataset.row); });
@@ -113,7 +116,7 @@
     isi: function (el) { var b = el.querySelector('#tg-isi'); if (b) b.innerHTML = tabel(saring(semua()), Store.isFin()); H.bar(el); },
     bar: function (el) {
       var b = el.querySelector('#tg-bar'); if (!b) return; var n = Object.keys(st.pilih).length;
-      b.innerHTML = '<div class="row wrap" style="gap:8px"><span class="muted">' + (n ? '<b>' + n + '</b> tamu dipilih' : 'Centang tamu untuk mengirim pengingat sekaligus') + '</span><button class="btn btn--plain btn--sm" data-act="semua">Pilih semua di daftar</button>' + (n ? '<button class="btn btn--plain btn--sm" data-act="kosongkan">Kosongkan</button><button class="btn btn--primary btn--sm" data-act="ingatkan">' + ic('bell', 16) + 'Kirim pengingat (' + n + ')</button>' : '') + '</div>';
+      b.innerHTML = '<div class="row wrap" style="gap:8px"><span class="muted">' + (n ? '<b>' + n + '</b> tamu dipilih' : 'Centang tamu untuk mengirim pengingat sekaligus') + '</span><button class="btn btn--plain btn--sm" data-act="semua">Pilih semua di daftar</button>' + (n ? '<button class="btn btn--plain btn--sm" data-act="kosongkan">Kosongkan</button><button class="btn btn--wa btn--sm" data-act="manualBanyak">' + ic('message-circle', 16) + 'Manual WA (' + n + ')</button><button class="btn btn--soft btn--sm" data-act="ingatkan">' + ic('bell', 16) + 'Otomatis (' + n + ')</button>' : '') + '</div>';
     }
   };
 })();

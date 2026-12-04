@@ -266,7 +266,7 @@
         { label: 'Peran', render: function (u) { var p = YX.normalPeran(u.Peran); return UI.badge(p, p === 'Superadmin' ? 'solid' : 'info', false) + (u.Jabatan ? '<span class="sub">' + esc(u.Jabatan) + '</span>' : ''); } },
         { label: 'TTD & cap', render: function (u) { return (u.TTD_URL ? '<span class="ok" title="Tanda tangan ada">' + ic('pen-line', 16) + '</span>' : '<span class="muted" title="Memakai tanda tangan bawaan">' + ic('pen-line', 16) + '</span>') + ' ' + (u.Cap_URL ? '<span class="ok" title="Cap ada">' + ic('stamp', 16) + '</span>' : '<span class="muted" title="Memakai cap bawaan">' + ic('stamp', 16) + '</span>'); } },
         { label: 'WhatsApp', render: function (u) { return esc(u.No_WA || '—'); } }, { label: 'Masuk terakhir', render: function (u) { return F.relatif(u.Terakhir_Login); } }, { label: 'Status', render: function (u) { return UI.badge(u.Status); } },
-        { label: '', mlabel: '', render: function (u) { return (kelola ? '<button class="btn btn--ghost btn--sm" data-act="userEdit" data-id="' + u.ID_Pengguna + '">' + ic('pencil', 15) + 'Ubah</button> <button class="btn btn--soft btn--sm" data-act="userPin" data-id="' + u.ID_Pengguna + '">' + ic('key-round', 15) + 'PIN</button> ' : '') + '<a class="btn btn--plain btn--sm" href="#/log?u=' + encodeURIComponent(u.ID_Pengguna) + '">' + ic('history', 15) + 'Log</a>'; } }] }) + '</div>';
+        { label: '', mlabel: '', render: function (u) { return '<div class="aksi-baris">' + (kelola ? '<button class="btn btn--ghost btn--sm" data-act="userEdit" data-id="' + u.ID_Pengguna + '">' + ic('pencil', 15) + 'Ubah</button> <button class="btn btn--soft btn--sm" data-act="userPin" data-id="' + u.ID_Pengguna + '">' + ic('key-round', 15) + 'PIN</button> ' + (u.ID_Pengguna !== Store.me.id ? '<button class="btn btn--danger-ghost btn--sm" data-act="userHapus" data-id="' + u.ID_Pengguna + '" aria-label="Hapus ' + esc(u.Nama) + '">' + ic('trash-2', 15) + 'Hapus</button> ' : '') : '') + '<a class="btn btn--plain btn--sm" href="#/log?u=' + encodeURIComponent(u.ID_Pengguna) + '">' + ic('history', 15) + 'Log</a></div>'; } }] }) + '</div>';
   }
   function formUser(u) {
     u = u || { Peran: 'Admin', Status: 'Aktif' };
@@ -533,6 +533,12 @@
       qUlang: async function (d, b) { if (!(await UI.konfirmasi({ judul: 'Kirim ulang semua kontak?', teks: 'Semua kontak pemesan dikirim lagi ke Qontak (diperbarui bila sudah ada).', ok: 'Kirim ulang', ikon: 'refresh-cw' }))) return; var r = await C.aksi('qontak.sinkron', { semua: true }, { btn: b, proses: 'Menyiapkan sinkron kontak Qontak' }); if (r.success) C.Pekerja.jalan(); },
       userBaru: function () { if (Hal.hanyaSuper()) formUser(); }, userEdit: function (d) { if (Hal.hanyaSuper()) formUser(Store.get('Pengguna', d.id)); },
       userPin: function (d, b) { if (Hal.hanyaSuper()) aturPin(Store.get('Pengguna', d.id), b); },
+      userHapus: async function (d, b) {
+        if (!Hal.hanyaSuper()) return; var u = Store.get('Pengguna', d.id); if (!u) return;
+        if (!(await UI.konfirmasi({ judul: 'Hapus akun ' + u.Nama + '?', ok: 'Hapus permanen', bahaya: true, ikon: 'trash-2',
+          teks: 'Akun <b>' + esc(u.Nama) + '</b>' + (u.Username ? ' (@' + esc(u.Username) + ')' : '') + ' dihapus permanen dan langsung tidak bisa masuk — sesi di semua perangkat berakhir. Riwayat di Log Aktivitas dan tanda tangan pada invoice yang sudah terbit tetap tersimpan.<br><br>Hanya ingin menghentikan sementara? Pakai <b>Ubah → Status: Nonaktif</b>.' }))) return;
+        await C.aksi('pengguna.hapus', { id: u.ID_Pengguna }, { btn: b, proses: 'Menghapus akun' });
+      },
       profil: function () { App.profil(); },
       gSimpan: async function (d, b) {
         var inp = el.querySelector('#g-cid'), v = (inp.value || '').trim(); if (!v) { UI.toast('Tempel Client ID dulu.', 'warn'); return; }

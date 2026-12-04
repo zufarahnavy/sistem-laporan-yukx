@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- *  YukBanyuwangi — LOGIKA.gs  ·  Mesin Logika Bisnis Bersama  ·  v2.2.1
+ *  YukBanyuwangi — LOGIKA.gs  ·  Mesin Logika Bisnis Bersama  ·  v2.2.2
  * ============================================================================
  *  Berkas ini dipakai di DUA tempat TANPA perubahan:
  *    1) Backend Google Apps Script  → Logika.gs
@@ -22,7 +22,7 @@
 var YX = (function () {
   'use strict';
 
-  var VERSI = '2.2.1';
+  var VERSI = '2.2.2';
   var TZ_MENIT = 420; // WIB (UTC+7)
 
   // ==========================================================================
@@ -180,6 +180,15 @@ var YX = (function () {
   ];
   var WA_PENYEDIA = ['fonnte', 'meta', 'qontak'];
   var QONTAK_SUMBER = { nama: 'Nama pemesan', hp: 'Nomor HP', email: 'Email', kota: 'Kota asal', trip: 'Trip terakhir', kategori: 'Kategori (tab)', tglTrip: 'Tanggal trip', pax: 'Pax', sumberInfo: 'Sumber info', idSistem: 'ID sistem' };
+  // v2.2.2: kirim manual lewat WhatsApp (link wa.me — tanpa layanan pihak ketiga)
+  var WA_MANUAL = {
+    INVOICE: { kunci: 'WA_MANUAL_INVOICE', label: 'Kirim invoice', ikon: 'receipt',
+      vars: [['nama', 'Nama pemesan'], ['noInvoice', 'No. invoice'], ['judul', 'Judul invoice'], ['customerId', 'Customer ID'], ['trip', 'Nama trip'], ['tglTrip', 'Tanggal trip'], ['total', 'Total invoice'], ['dp', 'DP'], ['sisa', 'Sisa pembayaran'], ['link', 'Link PDF invoice'], ['rekening', 'Rekening'], ['perusahaan', 'Nama perusahaan']],
+      bawaan: 'Halo {nama},\n\nBerikut invoice *{noInvoice}* ({judul}) untuk *{trip}* ({tglTrip}).\nTotal: *{total}*\nSisa pembayaran: *{sisa}*\n\nPDF invoice: {link}\nPembayaran ke: {rekening}\n\nTerima kasih 🙏\n— {perusahaan}' },
+    PENGINGAT: { kunci: 'WA_MANUAL_PENGINGAT', label: 'Pengingat tagihan', ikon: 'bell',
+      vars: [['nama', 'Nama pemesan'], ['trip', 'Nama trip'], ['tglTrip', 'Tanggal trip'], ['total', 'Total tagihan'], ['terbayar', 'Sudah dibayar'], ['sisa', 'Sisa tagihan'], ['jatuhTempo', 'Jatuh tempo'], ['noInvoice', 'No. invoice terakhir'], ['linkInvoice', 'Link PDF invoice terakhir'], ['rekening', 'Rekening'], ['perusahaan', 'Nama perusahaan']],
+      bawaan: 'Halo {nama}, pengingat ramah 🙂\n\nSisa pembayaran untuk *{trip}* ({tglTrip}) sebesar *{sisa}*.\nPelunasan paling lambat *{jatuhTempo}*.\n\nInvoice {noInvoice}: {linkInvoice}\nTransfer ke: {rekening}\n\nTerima kasih 🙏\n— {perusahaan}' }
+  };
   var PENGATURAN_DEFAULT = {
     // Identitas & tampilan
     APP_NAMA: ['YukBanyuwangi', 'Nama aplikasi (sidebar, tab, email)'],
@@ -264,6 +273,9 @@ var YX = (function () {
     // Tagihan
     TAGIHAN_OTOMATIS: ['TIDAK', 'YA = pengingat sisa tagihan terkirim otomatis'],
     TAGIHAN_H: ['7,3,1', 'Kirim pengingat H-berapa sebelum trip'],
+    // Kirim manual WhatsApp (v2.2.2) — baris yang variabelnya kosong otomatis tidak ikut
+    WA_MANUAL_INVOICE: [WA_MANUAL.INVOICE.bawaan, 'Template pesan kirim invoice manual lewat WhatsApp'],
+    WA_MANUAL_PENGINGAT: [WA_MANUAL.PENGINGAT.bawaan, 'Template pesan pengingat tagihan manual lewat WhatsApp'],
     // Lain
     APP_URL: ['', 'URL aplikasi (GitHub Pages) — untuk {link}'],
     VERIF_URL: ['', 'URL halaman verifikasi (verifikasi.html)'],
@@ -879,6 +891,43 @@ var YX = (function () {
       pembayaran: byr, tg: t, persen: inf.total ? Math.min(100, Math.round(terbayar / inf.total * 100)) : 0, diingatkan: str(t.Terakhir_Diingatkan), nIngat: num(t.Jumlah_Pengingat) };
   }
   function tagihanDaftar(D, S, today) { var ix = indeks(D); return (D.Pesanan || []).map(function (p) { return tagihanPesanan(D, ix, p, S, today); }); }
+
+  // ---------- Kirim manual WhatsApp (v2.2.2) ----------
+  /** Isi template: {variabel} diganti nilainya; baris yang memuat variabel KOSONG dibuang (mis. belum ada invoice).
+   *  Variabel yang tidak dikenal dibiarkan apa adanya agar salah ketik terlihat. */
+  function isiPesanManual(tpl, v) {
+    v = v || {};
+    var baris = String(tpl == null ? '' : tpl).replace(/\r\n?/g, '\n').split('\n').filter(function (l) {
+      var m = l.match(/\{(\w+)\}/g) || [];
+      return m.every(function (x) { var k = x.slice(1, -1); return !Object.prototype.hasOwnProperty.call(v, k) || str(v[k]) !== ''; });
+    }).map(function (l) { return l.replace(/\{(\w+)\}/g, function (x, k) { return Object.prototype.hasOwnProperty.call(v, k) ? str(v[k]) : x; }); });
+    return baris.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function teksRekeningS(S) { var r = rekeningDari(S).map(function (x) { return str(x.bank + ' ' + x.norek); }).filter(Boolean).join(' / '); return r ? r + (S.INV_ATAS_NAMA ? ' a.n ' + S.INV_ATAS_NAMA : '') : ''; }
+  /** Link WhatsApp resmi (wa.me) dengan pesan terisi. Kosong bila nomor tidak valid. */
+  function linkWa(hp, teks) { var n = hpValid(hp) ? hp62(hp) : ''; return n ? 'https://wa.me/' + n + (teks ? '?text=' + encodeURIComponent(teks) : '') : ''; }
+  function linkPdf(inv) { var u = str(inv && inv.Link_PDF); return /^https?:\/\//.test(u) ? u : ''; }
+  function templateManual(S, jenis) { var w = WA_MANUAL[jenis]; if (!w) return ''; var t = str(S && S[w.kunci]); return t || w.bawaan; }
+  /** Data satu pesan manual: jenis 'INVOICE' (id = ID_Invoice) atau 'PENGINGAT' (id = ID_Pesanan). */
+  function pesanManual(D, S, jenis, id, today) {
+    var w = WA_MANUAL[jenis]; if (!w) return null;
+    var ix = indeks(D), v, p, inv = null, alasan = '';
+    if (jenis === 'INVOICE') {
+      var di = dataInvoice(D, id, S); if (!di) return null;
+      inv = di.inv; p = di.p;
+      if (inv.Status !== 'Terbit') alasan = inv.Status === 'Batal' ? 'Invoice sudah dibatalkan.' : 'Terbitkan invoice dulu sebelum dikirim.';
+      v = { nama: str(p.Nama) || (di.billTo[0] || ''), noInvoice: inv.No_Invoice, judul: str(inv.Judul) || 'Invoice', customerId: inv.Customer_ID, trip: str(p.Trip), tglTrip: di.inf.jadwal || '', total: rp(di.total), dp: di.dp ? rp(di.dp) : '', sisa: rp(di.sisa), link: linkPdf(inv), rekening: teksRekeningS(S), perusahaan: str(S.PT_NAMA) };
+    } else {
+      p = ix.psn[id]; if (!p) return null;
+      var t = tagihanPesanan(D, ix, p, S, today);
+      if (t.lunas || t.sisa <= 0) alasan = 'Tagihan ' + str(p.Nama) + ' sudah lunas.';
+      inv = urutkan((ix.invPer[id] || []).filter(function (i) { return i.Status === 'Terbit'; }), function (i) { return num(i.Urutan) * 1e9 + Number(String(i.Tanggal || '').replace(/\D/g, '').slice(0, 8) || 0); }, true)[0] || null;
+      v = { nama: str(p.Nama), trip: str(p.Trip), tglTrip: t.inf.jadwal || '', total: rp(t.total), terbayar: rp(t.terbayar), sisa: rp(t.sisa), jatuhTempo: t.jatuhTempo ? tglPanjang(t.jatuhTempo) : '', noInvoice: inv ? inv.No_Invoice : '', linkInvoice: inv ? linkPdf(inv) : '', rekening: teksRekeningS(S), perusahaan: str(S.PT_NAMA) };
+    }
+    var inf = infoPesanan(p, S), hp = hpValid(inf.hp) ? hp08(inf.hp) : '';
+    var tpl = templateManual(S, jenis), pesan = isiPesanManual(tpl, v);
+    return { jenis: jenis, id: id, idPesanan: p.ID_Pesanan, nama: v.nama || '-', hp: hp, hpMentah: str(inf.hp), template: tpl, vars: v, pesan: pesan, link: linkWa(hp, pesan), inv: inv, alasan: alasan };
+  }
 
   // ---------- Invoice ----------
   function rekeningDari(S) { return (parseJson(S.INV_REKENING, []) || []).filter(function (r) { return r && (r.bank || r.norek); }); }
@@ -1779,6 +1828,7 @@ var YX = (function () {
     }
     if (k === 'LOGIN_METODE' && ['keduanya', 'google', 'pin'].indexOf(v) < 0) throw salah('Metode masuk tidak dikenal.');
     if (k === 'AKUN_MAKS' && (num(v) < 1 || num(v) > 50 || Math.round(num(v)) !== num(v))) throw salah('Batas akun 1–50.');
+    if (/^WA_MANUAL_/.test(k)) { if (!str(v)) throw salah('Template pesan tidak boleh kosong — klik "Kembalikan bawaan" bila perlu.'); if (v.length > 2000) throw salah('Template pesan maksimal 2.000 karakter.'); }
     if (/^LR_(INSENTIF|TAX|DIVIDEN|DITAHAN)$/.test(k) && (str(v) === '' || num(v) < 0 || num(v) > 100)) throw salah('Persentase laporan 0–100.');
   }
   A['pengaturan.simpan'] = function (tx, d) {
@@ -1811,7 +1861,8 @@ var YX = (function () {
   };
   var GRUP_DEFAULT = { gambar: ['LOGO_URL', 'FAVICON_URL', 'LOGIN_FOTO'], tampilan: ['PALET', 'FONT_BODY', 'FONT_HEAD'],
     invoice: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^INV_/.test(k); }), manifest: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^MNF_/.test(k); }), rekap: ['REKAP_LABEL', 'REKAP_TAB'],
-    masuk: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^LOGIN_/.test(k) && SETELAN_SUPER.indexOf(k) < 0; }), dokumen: ['DOK'], laporan: ['LR_INSENTIF', 'LR_TAX', 'LR_DIVIDEN', 'LR_DITAHAN'] };
+    masuk: Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return /^LOGIN_/.test(k) && SETELAN_SUPER.indexOf(k) < 0; }), dokumen: ['DOK'], laporan: ['LR_INSENTIF', 'LR_TAX', 'LR_DIVIDEN', 'LR_DITAHAN'],
+    waManualInvoice: ['WA_MANUAL_INVOICE'], waManualPengingat: ['WA_MANUAL_PENGINGAT'] };
   A['pengaturan.default'] = function (tx, d) {
     var grup = GRUP_DEFAULT[d.grup] || [];
     grup.forEach(function (k) { tx.setS(k, PENGATURAN_DEFAULT[k][0]); });
@@ -1851,6 +1902,17 @@ var YX = (function () {
     crmUpsertSatu(tx, 'tim', u);
     tx.log(lama ? 'Ubah pengguna' : 'Tambah pengguna', 'Sistem', u.ID_Pengguna, nama + ' (' + row.Peran + ' · @' + uname + ')');
     return ok({ pengguna: bersihkanBaris('Pengguna', u), pin: pinBaru }, pinBaru ? 'Pengguna dibuat — PIN awal tampil sekali di layar.' : 'Pengguna diperbarui.');
+  };
+  /** v2.2.2: hapus akun permanen. Log aktivitas & tanda tangan pada invoice yang sudah terbit tetap utuh. */
+  A['pengguna.hapus'] = function (tx, d) {
+    var u = tx.get('Pengguna', str(d.id)); if (!u) throw salah('Pengguna tidak ditemukan — mungkin sudah dihapus.');
+    if (u.ID_Pengguna === tx.user.id) throw salah('Anda tidak bisa menghapus akun sendiri.');
+    if (normalPeran(u.Peran) === 'Superadmin' && u.Status === 'Aktif' && !superAktif(tx, u.ID_Pengguna)) throw salah('Harus ada minimal satu Superadmin aktif.');
+    if (tx.S().LOGIN_METODE === 'google' && !tx.where('Pengguna', function (x) { return x.ID_Pengguna !== u.ID_Pengguna && x.Status === 'Aktif' && normalPeran(x.Peran) === 'Superadmin' && emailValid(x.Email); }).length) throw salah('Metode masuk "hanya Google" butuh Superadmin aktif lain dengan email Google.');
+    tx.where('CRM_Kontak', function (k) { return k.Sumber === 'tim' && k.RefID === u.ID_Pengguna; }).forEach(function (k) { tx.remove('CRM_Kontak', k.KontakID); });
+    tx.remove('Pengguna', u.ID_Pengguna);
+    tx.log('Hapus pengguna', 'Sistem', u.ID_Pengguna, u.Nama + ' (' + normalPeran(u.Peran) + (u.Username ? ' · @' + u.Username : '') + ')');
+    return ok({ id: u.ID_Pengguna, email: str(u.Email).toLowerCase() }, 'Akun ' + u.Nama + ' dihapus permanen.');
   };
   A['pengguna.resetPin'] = function (tx, d) {
     var u = tx.get('Pengguna', d.id); if (!u) throw salah('Pengguna tidak ditemukan.');
@@ -2075,6 +2137,19 @@ var YX = (function () {
     tx.log('Sinkron kontak ke Qontak', 'CRM', n + ' kontak', d && d.semua ? 'kirim ulang semua' : '');
     return ok({ n: n, total: rows.length }, n ? n + ' kontak pemesan masuk antrean sinkron ke Qontak.' : 'Semua kontak pemesan sudah sama dengan Qontak.');
   };
+  /** v2.2.2: catat kiriman manual (admin membuka WhatsApp / membagikan PDF). Tidak mengirim apa pun dari server. */
+  A['wa.catatManual'] = function (tx, d) {
+    var jenis = d.jenis === 'INVOICE' || d.jenis === 'PENGINGAT' ? d.jenis : ''; if (!jenis) throw salah('Jenis pesan tidak dikenal.');
+    var m = pesanManual(tx.D, tx.S(), jenis, str(d.id), tx.today());
+    if (!m) throw salah(jenis === 'INVOICE' ? 'Invoice tidak ditemukan.' : 'Pesanan tidak ditemukan.');
+    if (m.alasan) throw salah(m.alasan);
+    var cara = d.cara === 'pdf' ? 'bagikan PDF' : 'buka WhatsApp';
+    if (jenis === 'PENGINGAT') { var tg = pastikanTagihan(tx, m.idPesanan); tx.update('Tagihan', m.idPesanan, { Terakhir_Diingatkan: tx.now(), Jumlah_Pengingat: num(tg.Jumlah_Pengingat) + 1, Diperbarui: tx.now() }); }
+    var k = m.hp ? tx.where('CRM_Kontak', function (x) { return x.Sumber === 'pesanan' && hp08(x.NoWA) === m.hp; })[0] : null;
+    if (k) tx.update('CRM_Kontak', k.KontakID, { TerakhirDihubungi: tx.now(), JumlahPesan: num(k.JumlahPesan) + 1 });
+    tx.log(jenis === 'INVOICE' ? 'Kirim invoice manual (WhatsApp)' : 'Kirim pengingat manual (WhatsApp)', jenis === 'INVOICE' ? 'Invoice' : 'Tagihan', jenis === 'INVOICE' ? m.inv.ID_Invoice : m.idPesanan, (jenis === 'INVOICE' ? m.inv.No_Invoice + ' · ' : '') + m.nama + (m.hp ? ' · ' + m.hp : '') + ' · ' + cara);
+    return ok({ jenis: jenis, id: m.id }, '');
+  };
   A['wa.simpanCek'] = function (tx, d) {
     var p = d.peta || {}, now = tx.now(), n = 0;
     tx.all('CRM_Kontak').forEach(function (k) { var s = p[hp08(k.NoWA)]; if (s) { tx.update('CRM_Kontak', k.KontakID, { StatusWA: s, CekWAAt: now }); n++; } });
@@ -2271,10 +2346,10 @@ var YX = (function () {
     'tl.simpan': { roles: ADM }, 'tl.hapus': { roles: ADM },
     'biaya.simpan': { roles: ADM }, 'biaya.hapus': { roles: ADM }, 'laporan.catat': { roles: SEMUA },
     'pengaturan.simpan': { roles: ADM }, 'pengaturan.default': { roles: ADM },
-    'pengguna.simpan': { roles: SUPER }, 'pengguna.resetPin': { roles: SUPER }, 'pengguna.aturPin': { roles: SUPER },
+    'pengguna.simpan': { roles: SUPER }, 'pengguna.hapus': { roles: SUPER }, 'pengguna.resetPin': { roles: SUPER }, 'pengguna.aturPin': { roles: SUPER },
     'pengguna.foto': { roles: SEMUA }, 'pengguna.gantiPin': { roles: SEMUA }, 'pengguna.profil': { roles: SEMUA },
     'crm.sync': { roles: ADM }, 'crm.simpan': { roles: ADM }, 'crm.bulk': { roles: ADM }, 'crm.interaksi': { roles: ADM },
-    'wa.simpanCek': { roles: ADM }, 'wa.audiens': { roles: ADM, baca: true }, 'wa.blastBuat': { roles: ADM }, 'wa.blastStop': { roles: ADM },
+    'wa.catatManual': { roles: ADM }, 'wa.simpanCek': { roles: ADM }, 'wa.audiens': { roles: ADM, baca: true }, 'wa.blastBuat': { roles: ADM }, 'wa.blastStop': { roles: ADM },
     'notif.ulangi': { roles: ADM }, 'notif.simpanKonfig': { roles: ADM }, 'qontak.sinkron': { roles: ADM }
   };
   Object.keys(ROUTES).forEach(function (k) { ROUTES[k].fn = A[k]; });
@@ -2565,7 +2640,7 @@ var YX = (function () {
   // 12. EKSPOR API PUBLIK
   // ==========================================================================
   return {
-    VERSI: VERSI, SKEMA: SKEMA, TABEL_VIRTUAL: TABEL_VIRTUAL, TABEL_APP: TABEL_APP, ANGKA: ANGKA, TEKS_WAJIB: TEKS_WAJIB, PERAN: PERAN, SUPER: SUPER, SEMUA: SEMUA, ROUTES: ROUTES, NOTIF_EVENTS: NOTIF_EVENTS, PRESET_PALET: PRESET_PALET,
+    VERSI: VERSI, SKEMA: SKEMA, TABEL_VIRTUAL: TABEL_VIRTUAL, TABEL_APP: TABEL_APP, ANGKA: ANGKA, TEKS_WAJIB: TEKS_WAJIB, PERAN: PERAN, SUPER: SUPER, SEMUA: SEMUA, ROUTES: ROUTES, NOTIF_EVENTS: NOTIF_EVENTS, WA_MANUAL: WA_MANUAL, PRESET_PALET: PRESET_PALET,
     SETELAN_SUPER: SETELAN_SUPER, DOK_DEFAULT: DOK_DEFAULT, DOK_JENIS: DOK_JENIS, LAP_LABEL_DEFAULT: LAP_LABEL_DEFAULT, LR_LABEL_DEFAULT: LR_LABEL_DEFAULT, KERTAS: KERTAS, normalPeran: normalPeran, migrasi22: migrasi22,
     PENGATURAN_DEFAULT: PENGATURAN_DEFAULT, PENGATURAN_BOLEH: PENGATURAN_BOLEH, MENU_DIATUR: MENU_DIATUR, GRUP_TL: GRUP_TL, REKAP_KOLOM: REKAP_KOLOM, REKAP_LABEL_DEFAULT: REKAP_LABEL_DEFAULT,
     JENIS_TAMBAHAN: JENIS_TAMBAHAN, BIAYA_OPS_KATEGORI: BIAYA_OPS_KATEGORI, WA_PENYEDIA: WA_PENYEDIA, QONTAK_SUMBER: QONTAK_SUMBER, LOGIN_SLIDE_DEFAULT: LOGIN_SLIDE_DEFAULT, PENGATURAN_RAHASIA_MENU: DIATUR_MENU_WA, SINONIM: SINONIM, LABEL_ID: LABEL_ID, LABEL_TGL_PESAN: LABEL_TGL_PESAN, BUTUH_SUMBER: BUTUH_SUMBER,
@@ -2575,7 +2650,7 @@ var YX = (function () {
     hitung: { indeks: indeks, infoTab: infoTab, infoPesanan: infoPesanan, statusTrip: statusTrip, durasi: durasi, ringkasKalkulasi: ringkasKalkulasi, saranItem: saranItem, tebakKolom: tebakKolom, tebakGrup: tebakGrup, kolomValid: kolomValid, kolomKustom: kolomKustom, namaKolomKustom: namaKolomKustom, labelKolom: labelKolom, kolomDenganKustom: kolomDenganKustom, kolomRekapBaris: kolomRekapBaris, kolomKustomDipakai: kolomKustomDipakai,
       labelRekap: labelRekap, kloterPesanan: kloterPesanan, rekapUntukPesanan: rekapUntukPesanan, rekapDaftar: rekapDaftar, totalRekap: totalRekap, rentangPeriode: rentangPeriode, daftarBulan: daftarBulan, jenisPeriode: jenisPeriode, geserBulan: geserBulan, akhirBulan: akhirBulan, labaRugi: labaRugi,
       setelanLaporan: setelanLaporan, hitungLR: hitungLR, barisLaporan: barisLaporan, penandaTangan: penandaTangan, dokSetelan: dokSetelan, reportMargin: reportMargin, jadwalTL: jadwalTL,
-      tagihanPesanan: tagihanPesanan, tagihanDaftar: tagihanDaftar, dataInvoice: dataInvoice, saranInvoice: saranInvoice, hitungInvoice: hitungInvoice, rekeningDari: rekeningDari, syaratDari: syaratDari,
+      tagihanPesanan: tagihanPesanan, tagihanDaftar: tagihanDaftar, pesanManual: pesanManual, isiPesanManual: isiPesanManual, templateManual: templateManual, linkWa: linkWa, dataInvoice: dataInvoice, saranInvoice: saranInvoice, hitungInvoice: hitungInvoice, rekeningDari: rekeningDari, syaratDari: syaratDari,
       budgetTL: budgetTL, saranBudgetTL: saranBudgetTL, tabRekap: tabRekap, varsEvent: varsEvent, payloadQontak: payloadQontak, sumberKontak: sumberKontak,
       dataManifest: dataManifest, parseItinerary: parseItinerary, checklistDefault: checklistDefault, eventPesanan: eventPesanan, report: report, dashboard: dashboard, verifikasiPublik: verifikasiPublik, dataRekapSheet: dataRekapSheet, kotaNormal: kotaNormal, tataRekap: tataRekap },
     util: { str: str, num: num, pad: pad, tgl: tgl, tglValid: tglValid, tambahHari: tambahHari, selisihHari: selisihHari, tglId: tglId, tglPanjang: tglPanjang, tglDuaDigit: tglDuaDigit, tglSlash: tglSlash, rentangTgl: rentangTgl, labelBulan: labelBulan,
